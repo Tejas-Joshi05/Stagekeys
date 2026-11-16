@@ -5,6 +5,7 @@ import {
   audioInput,
   AudioMeter,
   listAudioInputs,
+  PIANO_MAX_VOLUME,
   setAudioSensitivity,
   useAudioInputStore,
   type AudioDevice,
@@ -172,13 +173,14 @@ function PianoSetup() {
         ))}
       </div>
       <label className="field wide">
-        <span>Volume</span>
+        <span>Volume {Math.round(piano.volume * 100)}%</span>
         <input
           type="range"
           min={0}
-          max={1}
+          max={PIANO_MAX_VOLUME}
           step={0.01}
           value={piano.volume}
+          data-testid="piano-volume"
           onChange={(e) => updateSettings({ piano: { volume: Number(e.target.value) } })}
         />
       </label>

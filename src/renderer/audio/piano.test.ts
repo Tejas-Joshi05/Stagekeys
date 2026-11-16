@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decayFor, midiToHz, PianoEngine, velocityGain } from './piano';
+import { decayFor, midiToHz, PianoEngine, pianoGains, velocityGain } from './piano';
 
 describe('piano', () => {
   it('tunes A4 to 440 Hz and octaves double', () => {
@@ -34,5 +34,16 @@ describe('piano', () => {
       engine.allOff();
       engine.dispose();
     }).not.toThrow();
+  });
+});
+
+describe('piano volume', () => {
+  it('keeps 0..100% as it was and lifts the sound above that, up to 200%', () => {
+    expect(pianoGains(0.7)).toEqual({ pre: 0.35, post: 1 });
+    expect(pianoGains(1)).toEqual({ pre: 0.5, post: 1 });
+    expect(pianoGains(1.5)).toEqual({ pre: 0.75, post: 1.5 });
+    expect(pianoGains(2)).toEqual({ pre: 1, post: 2 });
+    expect(pianoGains(9)).toEqual({ pre: 1, post: 2 });
+    expect(pianoGains(-1)).toEqual({ pre: 0, post: 1 });
   });
 });

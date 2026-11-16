@@ -35,6 +35,8 @@ export const decayFor = (note: number, sound: PianoSettings['sound']): number =>
 export class PianoEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  /** After the compressor: lifts volumes above 100%, ahead of a limiter that stops clipping. */
+  private makeup: GainNode | null = null;
   private dry: GainNode | null = null;
   private waves = new Map<string, PeriodicWave>();
   private noise: AudioBuffer | null = null;
@@ -55,7 +57,9 @@ export class PianoEngine {
     const wasOn = this.settings.enabled;
     this.settings = settings;
     if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(settings.volume * 0.5, this.ctx.currentTime, 0.02);
+      const levels = pianoGains(settings.volume);
+      this.master.gain.setTargetAtTime(levels.pre, this.ctx.currentTime, 0.02);
+      this.makeup?.gain.setTargetAtTime(levels.post, this.ctx.currentTime, 0.02);
     }
     if (wasOn && !settings.enabled) this.allOff();
     if (!wasOn && settings.enabled) this.warm();
@@ -70,13 +74,24 @@ export class PianoEngine {
     if (typeof AudioContext === 'undefined') return null;
     const ctx = new AudioContext({ latencyHint: 'interactive' });
     const master = ctx.createGain();
-    master.gain.value = this.settings.volume * 0.5;
+    const levels = pianoGains(this.settings.volume);
+    master.gain.value = levels.pre;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14;
     comp.ratio.value = 4;
     comp.attack.value = 0.003;
     comp.release.value = 0.2;
-    master.connect(comp).connect(ctx.destination);
+    const makeup = ctx.createGain();
+    makeup.gain.value = levels.post;
+    // A brick wall just under full scale, so the loudest settings never clip.
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -1.5;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.001;
+    limiter.release.value = 0.12;
+    master.connect(comp).connect(makeup).connect(limiter).connect(ctx.destination);
+    this.makeup = makeup;
 
     // A short room so it sounds like an instrument rather than a test tone.
     const dry = ctx.createGain();
@@ -286,4 +301,18 @@ function impulse(ctx: AudioContext, seconds: number): AudioBuffer {
     }
   }
   return buffer;
+}
+
+/** Highest piano volume (2 = 200%). */
+export const PIANO_MAX_VOLUME = 2;
+
+/**
+ * Gains for a volume setting (0..2). Up to 100% only the level going into the
+ * compressor changes, exactly as before. Above it, the compressor's input keeps
+ * rising and a makeup gain after it lifts the whole sound (up to +6 dB at 200%),
+ * with the limiter catching the peaks.
+ */
+export function pianoGains(volume: number): { pre: number; post: number } {
+  const v = Math.min(PIANO_MAX_VOLUME, Math.max(0, Number.isFinite(volume) ? volume : 0.7));
+  return { pre: v * 0.5, post: 1 + Math.max(0, v - 1) };
 }

@@ -2,7 +2,11 @@
 
 Stagekeys follows semantic versioning. Deck files carry their own `schemaVersion`.
 
-## 0.6.0 (unreleased)
+## 0.6.1 (unreleased)
+
+- **Piano volume goes to 200%.** Up to 100% it sounds exactly as before. Above that the sound is lifted after the compressor, and a limiter just under full scale keeps the loudest settings from clipping. The slider shows the percentage.
+
+## 0.6.0
 
 Deck schema is now version 5 (slide music). Older decks open unchanged and are saved as version 5. A deck saved by 0.6.0 does not open in 0.5.x.
 

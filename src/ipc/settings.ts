@@ -13,7 +13,8 @@ const midi7 = z.number().int().min(0).max(127);
 export const PianoSettingsSchema = z.object({
   enabled: z.boolean().default(false),
   /** 0..1 */
-  volume: z.number().min(0).max(1).default(0.7),
+  /** 0..2: 1 is the original full volume, 2 is louder (made up after the compressor, then limited). */
+  volume: z.number().min(0).max(2).default(0.7),
   sound: z.enum(['grand', 'felt', 'electric']).default('felt'),
   /** Keys that trigger a mapping (next slide, etc.) stay silent. */
   skipMapped: z.boolean().default(true),

@@ -2,7 +2,7 @@
 
 Stagekeys is a slide editor and presenter that you play from a MIDI keyboard. Keys, pads, knobs and chords change slides and drive animations; a song or a microphone can drive them too. This guide covers everything the app does and how to use it.
 
-It describes version 0.6.0. It is updated whenever a feature is added or changed. The same essentials are inside the app: press **?** (or F1, or the **?** button in the toolbar).
+It describes version 0.6.1. It is updated whenever a feature is added or changed. The same essentials are inside the app: press **?** (or F1, or the **?** button in the toolbar).
 
 The app is built and tested on macOS with an Akai MPK mini. It should run on Windows (use Ctrl where this guide says ⌘), but that has not been tested.
 
@@ -200,7 +200,7 @@ Only the window running the show listens: the editor while editing, the audience
 
 ## Piano sound and the keys picture
 
-- **Piano sound** (MIDI & sound tab, toolbar, ⇧⌘P): the keyboard plays a piano through the computer. Three sounds: Felt, Grand, Electric. Keys that do something (such as next slide) can stay silent, and pads can play notes too.
+- **Piano sound** (MIDI & sound tab, toolbar, ⇧⌘P): the keyboard plays a piano through the computer. Three sounds: Felt, Grand, Electric. **Volume** goes up to 200%: above 100% it gets louder without distorting, which helps on a laptop's speakers or a quiet input on the venue desk. Keys that do something (such as next slide) can stay silent, and pads can play notes too.
 - **Keys picture** (toolbar, ⇧⌘K): a small picture of the controller that lights up as you play. It can be shown in the editor and presenter view, on the audience screen, or both, in any corner.
 - **Your MPK mini** (MIDI & sound tab): if the picture lights the wrong pad or knob, use **Teach the pads** and **Teach the knobs**, and set the pad channel and where the keys start.
 

@@ -3,7 +3,14 @@ import { updateSettings, useSettings } from '../shared/settings';
 import { audioInput, type AudioInputOptions } from './input';
 import { PianoEngine } from './piano';
 
-export { decayFor, midiToHz, PianoEngine, velocityGain } from './piano';
+export {
+  decayFor,
+  midiToHz,
+  PIANO_MAX_VOLUME,
+  PianoEngine,
+  pianoGains,
+  velocityGain,
+} from './piano';
 export {
   AUDIO_STATUS_TEXT,
   AudioInput,
