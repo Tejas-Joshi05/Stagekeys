@@ -12,6 +12,7 @@ declare global {
       black: () => boolean;
       fps: () => number;
       sound: () => number;
+      music: () => { name: string; playing: boolean; time: number } | null;
     };
   }
 }

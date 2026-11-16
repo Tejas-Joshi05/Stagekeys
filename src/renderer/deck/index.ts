@@ -11,6 +11,7 @@ export {
   DEFAULT_FONT,
 } from './factory';
 export { parseDeck, serialiseDeck, type DeckLoadResult } from './load';
+export { musicCueFor, type SlideMusicCue } from './music';
 export { DeckVersionError, migrateDeck, migrations, type Migration } from './migrations';
 export { History, type HistoryEntry } from './history';
 export { Autosave, type AutosaveDeps } from './autosave';

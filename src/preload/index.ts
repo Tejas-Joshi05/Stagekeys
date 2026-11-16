@@ -23,6 +23,7 @@ const api: StagekeysApi = {
   listBackups: (path) => ipcRenderer.invoke(CHANNELS.listBackups, path),
   readBackup: (path, name) => ipcRenderer.invoke(CHANNELS.readBackup, path, name),
   importImages: (deckPath) => ipcRenderer.invoke(CHANNELS.importImages, deckPath),
+  importAudio: (deckPath) => ipcRenderer.invoke(CHANNELS.importAudio, deckPath),
   readAsset: (deckPath, file) => ipcRenderer.invoke(CHANNELS.readAsset, deckPath, file),
   saveTextFile: (options) => ipcRenderer.invoke(CHANNELS.saveTextFile, options),
   openTextFile: (options) => ipcRenderer.invoke(CHANNELS.openTextFile, options),

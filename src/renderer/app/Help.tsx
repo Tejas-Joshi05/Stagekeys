@@ -5,7 +5,7 @@ import { useAppStore } from './appStore';
 const STEPS: readonly { title: string; text: string }[] = [
   {
     title: '1. Build slides',
-    text: 'Add text, shapes, images and animations from the toolbar. Click something to change it in Properties, on the right. The chips between the slides on the left are the transitions: click one to change it. Notes for yourself go under the slide.',
+    text: 'Add text, shapes, images and animations from the toolbar. Click something to change it in Properties, on the right. The chips between the slides on the left are the transitions: click one to change it. With nothing selected, Properties › Music gives a slide a song that plays when it arrives. Notes for yourself go under the slide.',
   },
   {
     title: '2. Plug in the keyboard',
@@ -30,6 +30,8 @@ const SHOW_KEYS: readonly [string, string][] = [
   ['K', 'Show or hide the keys picture'],
   ['P', 'Piano sound on or off'],
   ['L', 'Sound input (microphone) on or off'],
+  ['M', 'Music: pause or resume (or start this slide’s song)'],
+  ['X', 'Music: fade out and stop'],
   ['Esc', 'End the show'],
 ];
 

@@ -1577,6 +1577,17 @@ button.tool.toggle.on {
   font-family: var(--mono);
   font-size: 11px;
 }
+.presenter-music {
+  margin-bottom: 12px;
+  color: var(--cream);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.presenter-music .music-state {
+  color: var(--rose, #d8a4af);
+}
 .presenter-controls {
   display: flex;
   gap: 8px;
@@ -2062,4 +2073,55 @@ button.tool.toggle.on {
 .transition-editor-foot {
   flex-wrap: wrap;
   gap: 4px 12px;
+}
+
+/* ── Slide music ─────────────────────────────────────────────────────────── */
+.thumb-image {
+  position: relative;
+}
+.thumb-music {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--rose);
+  color: #2a1a17;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 16px;
+  pointer-events: none;
+}
+.music-add {
+  width: 100%;
+  margin-top: 6px;
+}
+.music-track {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.music-note {
+  color: var(--rose);
+}
+.music-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.music-buttons {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.music-buttons button {
+  flex: 1;
+  white-space: nowrap;
+}
+.music-buttons button.on {
+  border-color: var(--rose);
+  color: var(--rose);
 }

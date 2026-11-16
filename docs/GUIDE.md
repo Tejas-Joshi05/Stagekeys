@@ -1,8 +1,8 @@
 # Stagekeys guide
 
-Stagekeys is a slide editor and presenter that you play from a MIDI keyboard. Keys, pads, knobs and chords change slides and drive animations; a microphone can drive them too. This guide covers everything the app does and how to use it.
+Stagekeys is a slide editor and presenter that you play from a MIDI keyboard. Keys, pads, knobs and chords change slides and drive animations; a song or a microphone can drive them too. This guide covers everything the app does and how to use it.
 
-It describes version 0.5.2. It is updated whenever a feature is added or changed. The same essentials are inside the app: press **?** (or F1, or the **?** button in the toolbar).
+It describes version 0.6.0. It is updated whenever a feature is added or changed. The same essentials are inside the app: press **?** (or F1, or the **?** button in the toolbar).
 
 The app is built and tested on macOS with an Akai MPK mini. It should run on Windows (use Ctrl where this guide says ⌘), but that has not been tested.
 
@@ -14,12 +14,13 @@ The app is built and tested on macOS with an Akai MPK mini. It should run on Win
 4. [Animations](#animations)
 5. [Mapping: what the controls do](#mapping-what-the-controls-do)
 6. [Chords](#chords)
-7. [Sound input](#sound-input)
-8. [Piano sound and the keys picture](#piano-sound-and-the-keys-picture)
-9. [Presenting](#presenting)
-10. [Files, saving and backups](#files-saving-and-backups)
-11. [Keyboard shortcuts](#keyboard-shortcuts)
-12. [When something is not working](#when-something-is-not-working)
+7. [Music](#music)
+8. [Sound input](#sound-input)
+9. [Piano sound and the keys picture](#piano-sound-and-the-keys-picture)
+10. [Presenting](#presenting)
+11. [Files, saving and backups](#files-saving-and-backups)
+12. [Keyboard shortcuts](#keyboard-shortcuts)
+13. [When something is not working](#when-something-is-not-working)
 
 ## The five-minute version
 
@@ -78,19 +79,20 @@ A transition belongs to the slide below its chip: when you drag a slide to a new
 
 Add one from **Add animation**; the menu says in a few words what each does. Select it to change its settings, and press **Test** to play it without a keyboard.
 
-| Animation       | What it does                                                                                                                                                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| ASCII garden    | Plants drawn in characters. Keys send ripples through them, held keys thicken the ink, pitch bend leans them, the mod wheel blows them about. A mapped trigger grows the next plant.                         |
-| ASCII vignette  | A frame of characters around the slide, in a shape you choose (oval, circle, box, diamond, hexagon, triangle, star, heart, letterbox, curtains, corners). Sound moves the frame; keys leave their own marks. |
-| Pressed flowers | Riso pressed flowers bloom where you play. Harder hits bloom bigger.                                                                                                                                         |
-| Bloom           | A shape blooms outward on each note.                                                                                                                                                                         |
-| Pulse           | A shape pulses on each note and settles back.                                                                                                                                                                |
-| Ripple          | Rings spread from a point on each note.                                                                                                                                                                      |
-| Text reveal     | Text appears word by word or letter by letter as you press keys.                                                                                                                                             |
-| Step sequence   | A diagram revealed one step per key press.                                                                                                                                                                   |
-| MIDI readout    | Shows the two numbers a key sends: which key, and how hard.                                                                                                                                                  |
-| Note trails     | A piano roll that draws itself as you play.                                                                                                                                                                  |
-| Glyph burst     | Each key throws a handful of characters into the air. A clap or beat can too.                                                                                                                                |
+| Animation       | What it does                                                                                                                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ASCII garden    | Plants drawn in characters. Keys send ripples through them, held keys thicken the ink, pitch bend leans them, the mod wheel blows them about. A mapped trigger grows the next plant.                                 |
+| ASCII vignette  | A frame of characters around the slide, in a shape you choose (oval, circle, box, diamond, hexagon, triangle, star, heart, letterbox, curtains, corners). Sound moves the frame; keys leave their own marks.         |
+| Pressed flowers | Riso pressed flowers bloom where you play. Harder hits bloom bigger.                                                                                                                                                 |
+| Bloom           | A shape blooms outward on each note.                                                                                                                                                                                 |
+| Pulse           | A shape pulses on each note and settles back.                                                                                                                                                                        |
+| Ripple          | Rings spread from a point on each note.                                                                                                                                                                              |
+| Text reveal     | Text appears word by word or letter by letter as you press keys.                                                                                                                                                     |
+| Step sequence   | A diagram revealed one step per key press.                                                                                                                                                                           |
+| MIDI readout    | Shows the two numbers a key sends: which key, and how hard.                                                                                                                                                          |
+| Note trails     | A piano roll that draws itself as you play.                                                                                                                                                                          |
+| Glyph burst     | Each key throws a handful of characters into the air. A clap or beat can too.                                                                                                                                        |
+| Sound spectrum  | The sound as columns of characters, low notes on the left and high on the right, each as tall as that part of the sound is loud. Follows the slide's music and the sound input. Keys you play lift their own column. |
 
 ### Which keys an animation listens to
 
@@ -171,6 +173,19 @@ Good to know:
 - The keys pressed on the way to a chord have already done whatever they do alone. Do not give a chord's keys their own slide-changing mappings.
 - A chord on the pads is separate from the same notes on the keys.
 
+## Music
+
+A slide can carry a song. It plays on the audience screen when that slide arrives, and every animation that follows sound reacts to it, with or without a microphone. Playing along on the keyboard (with piano sound on, or with animations that follow keys) goes on top.
+
+- **Add it**: click an empty part of the slide so nothing is selected, then **Music › Add music…** in the Properties tab. MP3, WAV, M4A, AAC, OGG and FLAC work. The file is copied into the deck, so it travels with it. A **♪** on the slide's thumbnail shows which slides have music.
+- **Listen** plays it in the editor, so you can tune animations to the real song. **M** does the same. Sound input does not need to be on.
+- **Volume**, **Start at** (seconds into the song), **Fade in** and **Fade out**.
+- **Keep playing on the next slides**: normally the song fades out when you leave its slide. With this on it carries on until a slide with other music, or until you stop it. Going back to a slide whose song is already playing does not restart it.
+- **During a show**: **M** pauses and resumes (or starts the slide's song if nothing is playing), **X** fades it out. Map them to pads with **Music play/pause** and **Music stop (fade out)** in the Mapping tab. Panic (H) fades the music out too.
+- The presenter view shows the song, whether it is playing and how far in it is, with a **Music** button.
+
+How loud the music moves the animations follows the same **Sensitivity** setting as sound input.
+
 ## Sound input
 
 Animations can react to a microphone or line input. The sound is only measured; it is never recorded, played or sent anywhere.
@@ -201,7 +216,7 @@ When a show starts, the audience screen prepares every slide for a moment, then 
 - Your notes, with **A−** and **A+** to change their size.
 - **Reveal counter** on slides with a Text reveal or Step sequence: "revealed 2 of 5".
 - **On this slide**: what each pad, key, knob and chord does on the slide being shown.
-- MIDI status, the sound input meter, and switches for the keys picture, piano and sound input.
+- MIDI status, the sound input meter, the music playing on stage, and switches for music, the keys picture, piano and sound input.
 - Quiet notices if something needs attention: no keyboard connected, sound-reactive slides with sound input off, mappings that point at things that no longer exist. They never stop the show.
 
 During a show nothing opens a dialog or steals focus. If an animation fails, it is skipped and the show carries on. If the audience window is lost, it reloads on the same slide.
@@ -210,7 +225,7 @@ During a show nothing opens a dialog or steals focus. If an animation fails, it 
 
 ## Files, saving and backups
 
-- A deck is a `.stagekeys` bundle: the deck, its images and its backups together.
+- A deck is a `.stagekeys` bundle: the deck, its images and music, and its backups together.
 - **Save** (⌘S) and **Save As** (⇧⌘S). The toolbar shows the save status. A failed save is shown clearly.
 - **Autosave** writes about every 5 seconds when something has changed.
 - **Backups**: a timestamped copy is kept inside the deck on open and every couple of minutes; the newest 20 are kept. If a deck cannot be opened, Stagekeys offers its backups.
@@ -236,6 +251,8 @@ These always work, even with the MIDI keyboard unplugged.
 | K                         | Keys picture                                               |
 | P                         | Piano sound                                                |
 | L                         | Sound input                                                |
+| M                         | Music: pause or resume, or start this slide's song         |
+| X                         | Music: fade out and stop                                   |
 | Esc                       | End the show                                               |
 
 ### While editing

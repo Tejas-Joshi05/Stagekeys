@@ -52,6 +52,10 @@ export function actionForKey(e: KeyLike, context: ShortcutContext): Action | nul
         return { type: 'audio.togglePiano' };
       case 'l':
         return { type: 'audio.toggleInput' };
+      case 'm':
+        return { type: 'music.toggle' };
+      case 'x':
+        return { type: 'music.stop' };
       default:
         return null;
     }

@@ -4,6 +4,7 @@ import { preloadArt } from '../animations';
 import { audioInput, startAudioInput, startPiano } from '../audio';
 import { autosave, discardPristineDraft, flushSaves, getCurrentSlide, useDeckStore } from '../deck';
 import { controlPicker, learnSession, startMappingEngine } from '../mapping';
+import { disposeMusicPreview } from '../editor';
 import { midi, MockMidiSource, WebMidiSource, type MidiSource } from '../midi';
 import { initShowBridge, usePresenterStore } from '../presenter';
 import { loadBundledFonts } from '../render';
@@ -86,6 +87,8 @@ export async function runControl(root: HTMLElement): Promise<void> {
       learnSession.cancel();
       controlPicker.enabled = false;
       midi.stop();
+      // The stage plays the music during a show.
+      disposeMusicPreview();
       audioInput.setWindowActive(false);
     },
     onShowEnded: () => {

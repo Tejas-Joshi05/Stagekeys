@@ -5,9 +5,18 @@ import {
   LevelFollower,
   rms,
   SILENT_RAW,
+  SPECTRUM_BANDS,
+  spectrumBandHz,
+  spectrumFromDecibels,
   type AudioLevels,
   type RawLevels,
 } from './levels';
+
+/** Another sound the levels follow besides the input device: the deck's music. */
+export interface LevelSource {
+  /** Raw levels right now, written into `out`, or null when it is silent or stopped. */
+  measure(out: RawLevels): RawLevels | null;
+}
 
 /*
  * Sound input: a microphone or line input, measured so animations can react
@@ -58,7 +67,12 @@ interface Capture {
 
 export class AudioInput {
   private readonly follower = new LevelFollower();
-  private readonly raw: RawLevels = { ...SILENT_RAW };
+  private readonly raw: RawLevels = { ...SILENT_RAW, spectrum: new Float32Array(SPECTRUM_BANDS) };
+  private readonly musicRaw: RawLevels = {
+    ...SILENT_RAW,
+    spectrum: new Float32Array(SPECTRUM_BANDS),
+  };
+  private music: LevelSource | null = null;
   private settings: AudioInputSettings = { enabled: false, sensitivity: 0.5, deviceId: '' };
   private options: AudioInputOptions | null = null;
   private windowActive = true;
@@ -105,9 +119,27 @@ export class AudioInput {
     this.reconcile();
   }
 
+  /**
+   * Music played by this window. Its levels are mixed in whether or not the
+   * input device is on, so animations follow a track with sound input off.
+   */
+  setMusic(source: LevelSource | null): void {
+    this.music = source;
+  }
+
   /** Tests and development: feed raw levels as if a device delivered them. null stops. */
   inject(raw: RawLevels | null): void {
-    this.injected = raw ? { ...raw } : null;
+    if (!raw) {
+      this.injected = null;
+      return;
+    }
+    // Injected levels name three bands; spread them over the spectrum so it moves too.
+    const spectrum = new Float32Array(SPECTRUM_BANDS);
+    for (let i = 0; i < SPECTRUM_BANDS; i++) {
+      const hz = spectrumBandHz(i);
+      spectrum[i] = raw.spectrum?.[i] ?? (hz < 250 ? raw.bass : hz < 2000 ? raw.mid : raw.treble);
+    }
+    this.injected = { ...raw, spectrum };
   }
 
   /** Measures (at most once per frame) and returns the shaped levels. Never throws. */
@@ -117,11 +149,21 @@ export class AudioInput {
     if (elapsed < MIN_READ_GAP_MS && elapsed >= 0) return levels;
     this.lastRead = now;
     const listening = this.settings.enabled && this.windowActive;
-    const source = listening ? (this.injected ?? this.measure()) : null;
+    const input = listening ? (this.injected ?? this.measure()) : null;
+    const music = this.measureMusic();
+    const source = music && input ? mixInto(music, input) : (music ?? input);
     levels.active = source !== null;
     if (source === null && this.follower.silent) return levels;
     const dt = elapsed > 0 ? Math.min(0.1, elapsed / 1000) : 0;
     return this.follower.step(source ?? SILENT_RAW, dt, this.settings.sensitivity);
+  }
+
+  private measureMusic(): RawLevels | null {
+    try {
+      return this.music?.measure(this.musicRaw) ?? null;
+    } catch {
+      return null;
+    }
   }
 
   private measure(): RawLevels | null {
@@ -134,6 +176,7 @@ export class AudioInput {
       return null;
     }
     this.raw.level = rms(capture.samples);
+    if (this.raw.spectrum) spectrumFromDecibels(capture.spectrum, capture.binHz, this.raw.spectrum);
     return bandsFromSpectrum(capture.spectrum, capture.binHz, this.raw);
   }
 
@@ -278,6 +321,20 @@ export class AudioInput {
     this.follower.reset();
     this.setStatus('off');
   }
+}
+
+/** Mixes `b` into `a` by taking the louder of the two for every value. */
+function mixInto(a: RawLevels, b: RawLevels): RawLevels {
+  a.level = Math.max(a.level, b.level);
+  a.bass = Math.max(a.bass, b.bass);
+  a.mid = Math.max(a.mid, b.mid);
+  a.treble = Math.max(a.treble, b.treble);
+  if (a.spectrum && b.spectrum) {
+    for (let i = 0; i < a.spectrum.length; i++) {
+      a.spectrum[i] = Math.max(a.spectrum[i] ?? 0, b.spectrum[i] ?? 0);
+    }
+  }
+  return a;
 }
 
 /** The one sound input for this window. */

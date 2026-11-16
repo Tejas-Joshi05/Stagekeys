@@ -1,7 +1,7 @@
 import type { Mapping, Zone } from '../mapping';
 import { newId } from '../shared/util';
 import { createSlide } from './factory';
-import type { Asset, Deck, Slide, SlideElement, Transition } from './schema';
+import type { Asset, Deck, Music, Slide, SlideElement, Transition } from './schema';
 import { exec, getCurrentSlide, setCurrentSlide, setSelection, useDeckStore } from './store';
 
 /**
@@ -156,6 +156,26 @@ export function setSlideTransition(id: string, transition: Partial<Transition>):
       if (slide) Object.assign(slide.transition, transition);
     },
     { coalesceKey: `transition:${id}` },
+  );
+}
+
+/** Gives a slide music (with an asset added to the deck if it is new), or takes it away. */
+export function setSlideMusic(id: string, music: Music | null, newAsset?: Asset): void {
+  exec(music ? 'Add music' : 'Remove music', (d) => {
+    if (newAsset) d.assets[newAsset.id] = newAsset;
+    const slide = slideIn(d, id);
+    if (slide) slide.music = music ? { ...music } : null;
+  });
+}
+
+export function updateSlideMusic(id: string, patch: Partial<Omit<Music, 'assetId'>>): void {
+  exec(
+    'Change music',
+    (d) => {
+      const music = slideIn(d, id)?.music;
+      if (music) Object.assign(music, patch);
+    },
+    { coalesceKey: `music:${id}:${Object.keys(patch).join(',')}` },
   );
 }
 

@@ -69,6 +69,8 @@ const ACTION_ORDER: readonly MappableType[] = [
   'audio.togglePiano',
   'audio.toggleInput',
   'audio.setSensitivity',
+  'music.toggle',
+  'music.stop',
   'view.toggleKeys',
   'show.panic',
 ];

@@ -1,3 +1,4 @@
+import { bandForColumn, columnForNote } from './builtin/soundSpectrum';
 import { Container } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -76,6 +77,7 @@ describe('animation registry', () => {
       'midi-readout',
       'note-trails',
       'glyph-burst',
+      'sound-spectrum',
     ]);
     expect(new Set(ids).size).toBe(ids.length);
     expect(getAnimation('bloom')?.name).toBe('Bloom');
@@ -647,5 +649,22 @@ describe('how animations present themselves in the editor', () => {
         animation.id,
       ).toEqual([]);
     }
+  });
+});
+
+describe('sound spectrum', () => {
+  it('spreads the columns over every band, low on the left', () => {
+    expect(bandForColumn(0, 32)).toBe(0);
+    expect(bandForColumn(31, 32)).toBe(31);
+    expect(bandForColumn(8, 17)).toBe(15.5);
+    expect(bandForColumn(0, 1)).toBe(0);
+  });
+
+  it('gives each key in range a column and ignores keys outside it', () => {
+    expect(columnForNote(36, 32)).toBe(0);
+    expect(columnForNote(96, 32)).toBe(31);
+    expect(columnForNote(66, 32)).toBe(16);
+    expect(columnForNote(20, 32)).toBe(-1);
+    expect(columnForNote(100, 32)).toBe(-1);
   });
 });

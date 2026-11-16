@@ -25,7 +25,12 @@ export function preflight(deck: Deck, facts: PreflightFacts): string[] {
   const elementIds = new Set<string>();
   let unknown = 0;
   let wantsSound = false;
+  let missingMusic = 0;
   for (const slide of deck.slides) {
+    const music = slide.music;
+    if (music && !deck.assets[music.assetId]?.mime.startsWith('audio/')) missingMusic += 1;
+    // A slide with its own song reacts to that; it needs no microphone.
+    const hasSong = !!music;
     for (const el of slide.elements) {
       if (el.type !== 'animation') continue;
       elementIds.add(el.id);
@@ -34,7 +39,7 @@ export function preflight(deck: Deck, facts: PreflightFacts): string[] {
         unknown += 1;
         continue;
       }
-      if (el.hidden) continue;
+      if (el.hidden || hasSong) continue;
       if (el.bindings.some((b) => b.source.startsWith('audio'))) wantsSound = true;
       else if (def.listensToSound(def.parseParams(el.params))) wantsSound = true;
     }
@@ -45,6 +50,11 @@ export function preflight(deck: Deck, facts: PreflightFacts): string[] {
     );
   } else if (wantsSound && !facts.soundEnabled) {
     warnings.push('Some slides react to sound, but sound input is off. Press L to switch it on.');
+  }
+  if (missingMusic > 0) {
+    warnings.push(
+      `${missingMusic} slide${missingMusic === 1 ? ' has' : 's have'} music whose file is missing from the deck; ${missingMusic === 1 ? 'it' : 'they'} will stay silent.`,
+    );
   }
   if (unknown > 0) {
     warnings.push(

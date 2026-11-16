@@ -2,12 +2,16 @@ import { actionForKey, actions, dispatch } from '../actions';
 import { preloadArt } from '../animations';
 import {
   audioInput,
+  MusicPlayer,
   setAudioSensitivity,
+  type MusicCue,
   startAudioInput,
   startPiano,
   useAudioInputStore,
+  type AudioInputStatus,
+  type AudioLevels,
 } from '../audio';
-import { parseDeck } from '../deck';
+import { musicCueFor, parseDeck, type Slide } from '../deck';
 import { startMappingEngine } from '../mapping';
 import {
   KeysOverlay,
@@ -41,6 +45,7 @@ declare global {
       black: () => boolean;
       fps: () => number;
       sound: () => number;
+      music: () => { name: string; playing: boolean; time: number } | null;
     };
   }
 }
@@ -52,6 +57,30 @@ const send = (message: StageMessage): void => {
     // The presenter view may be gone; the show goes on regardless.
   }
 };
+
+/** The meter's part of the levels: the spectrum stays in this window. */
+function audioState(status: AudioInputStatus, l: AudioLevels): StageState['audio'] {
+  return {
+    status,
+    active: l.active,
+    level: l.level,
+    bass: l.bass,
+    mid: l.mid,
+    treble: l.treble,
+    beat: l.beat,
+  };
+}
+
+function musicState(music: MusicPlayer): StageState['music'] {
+  const status = music.status();
+  if (!status) return undefined;
+  return {
+    name: status.name,
+    playing: status.playing,
+    time: status.time,
+    duration: status.duration,
+  };
+}
 
 function showFatal(root: HTMLElement, text: string): void {
   const el = document.createElement('div');
@@ -179,13 +208,51 @@ export async function runStage(root: HTMLElement): Promise<void> {
   fit();
   window.addEventListener('resize', fit);
 
+  // ── Music: a slide's song starts when the slide arrives ───────────────────
+  const music = new MusicPlayer({
+    load: async (file) => {
+      const result = await api().readAsset(init.deckPath, file);
+      return result.ok ? result.value : null;
+    },
+    onProblem: (message) => {
+      logger.warn(message);
+      send({ t: 'notice', level: 'warn', message });
+    },
+  });
+  // Audio-reactive animations follow the music as well as the sound input.
+  audioInput.setMusic(music);
+  window.addEventListener('beforeunload', () => music.dispose());
+  const cueFor = (slide: Slide | undefined): MusicCue | null => musicCueFor(deck, slide);
+  /** Arriving at a slide with music plays it; leaving one fades it unless it keeps playing. */
+  const followMusic = (from: number, to: number): void => {
+    const arriving = cueFor(deck.slides[to]);
+    if (arriving) {
+      void music.play(arriving);
+      return;
+    }
+    const leaving = deck.slides[from];
+    const leavingCue = cueFor(leaving);
+    if (leaving?.music && !leaving.music.keepPlaying && leavingCue?.file === music.currentFile) {
+      music.fadeOut(leaving.music.fadeOut);
+    }
+  };
+
   // Before the first slide: every image decoded, and every slide drawn once off
   // screen, so nothing pops in or stutters the first time it is shown.
   try {
     const warmStart = performance.now();
     const textures = getDeckResources(init.deckPath).textures;
     await Promise.race([
-      textures.preload(Object.values(deck.assets).map((a) => ({ file: a.file, mime: a.mime }))),
+      textures.preload(
+        Object.values(deck.assets)
+          .filter((a) => a.mime.startsWith('image/'))
+          .map((a) => ({ file: a.file, mime: a.mime })),
+      ),
+      music.preload(
+        Object.values(deck.assets)
+          .filter((a) => a.mime.startsWith('audio/'))
+          .map((a) => ({ file: a.file, mime: a.mime })),
+      ),
       new Promise((resolve) => setTimeout(resolve, 6000)),
     ]);
     const warmed = await player.warmUp();
@@ -199,7 +266,10 @@ export async function runStage(root: HTMLElement): Promise<void> {
   }
 
   const goto = (index: number, animate = true): void => {
-    if (player.goto(index, animate)) timeline.enter(player.slideIndex, performance.now());
+    const from = player.slideIndex;
+    if (!player.goto(index, animate)) return;
+    timeline.enter(player.slideIndex, performance.now());
+    followMusic(from, player.slideIndex);
   };
   goto(Math.min(init.slideIndex, deck.slides.length - 1), false);
   setTimeout(() => {
@@ -217,6 +287,7 @@ export async function runStage(root: HTMLElement): Promise<void> {
   actions.register('show.blackToggle', () => player.setBlack(!player.isBlack));
   actions.register('show.panic', () => {
     player.panic();
+    music.fadeOut(400);
     logger.info('Panic: stage reset to a calm state', { slide: player.slideIndex });
   });
   actions.register('anim.trigger', (a) => player.trigger(a.elementId, a.value ?? 1));
@@ -234,6 +305,14 @@ export async function runStage(root: HTMLElement): Promise<void> {
     updateSettings({ audioInput: { enabled: !useSettings.getState().audioInput.enabled } });
   });
   actions.register('audio.setSensitivity', (a) => setAudioSensitivity(a.value));
+  actions.register('music.toggle', () => {
+    if (music.toggle()) return;
+    const cue = cueFor(deck.slides[player.slideIndex]);
+    if (cue) void music.play(cue);
+  });
+  actions.register('music.stop', () => {
+    music.fadeOut(deck.slides[player.slideIndex]?.music?.fadeOut ?? 1000);
+  });
   let ending = false;
   actions.register('show.end', () => {
     if (ending) return;
@@ -244,6 +323,7 @@ export async function runStage(root: HTMLElement): Promise<void> {
     );
     logger.info(init.rehearsal ? 'Rehearsal timings' : 'Show timings', report);
     send({ t: 'report', rehearsal: init.rehearsal, ...report });
+    music.fadeOut(250);
     void api().endShow();
   });
 
@@ -304,6 +384,10 @@ export async function runStage(root: HTMLElement): Promise<void> {
       black: () => player.isBlack,
       fps: () => player.meter.fps,
       sound: () => audioInput.read().level,
+      music: () => {
+        const status = music.status();
+        return status ? { name: status.name, playing: status.playing, time: status.time } : null;
+      },
     };
   }
 
@@ -335,7 +419,8 @@ export async function runStage(root: HTMLElement): Promise<void> {
       pitchBend: midi.input.pitchBend,
       sustain: midi.input.sustain,
       steps: player.progress() ?? undefined,
-      audio: { status: useAudioInputStore.getState().status, ...audioInput.read(now) },
+      audio: audioState(useAudioInputStore.getState().status, audioInput.read(now)),
+      music: musicState(music),
     };
     send(state);
     if (init.rehearsal) {

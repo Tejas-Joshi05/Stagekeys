@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react';
 import type { AudioLevels } from './levels';
 
+/** The part of the levels the meter draws. */
+export type MeterLevels = Omit<AudioLevels, 'spectrum'>;
+
 interface Props {
   /** Called about 20 times a second. Return the levels to draw. */
-  read: () => AudioLevels;
+  read: () => MeterLevels;
   width?: number;
   height?: number;
 }
@@ -41,7 +44,7 @@ export function AudioMeter({ read, width = 296, height = 74 }: Props) {
     let lastKey = '';
 
     const draw = (): void => {
-      let levels: AudioLevels;
+      let levels: MeterLevels;
       try {
         levels = reader.current();
       } catch {

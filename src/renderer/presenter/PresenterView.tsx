@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Action } from '../actions';
-import { AUDIO_STATUS_TEXT, AudioMeter, type AudioLevels } from '../audio';
+import { AUDIO_STATUS_TEXT, AudioMeter, formatTrackTime, type MeterLevels } from '../audio';
 import { useDeckStore } from '../deck';
 import { KeysOverlayView, MidiMonitorView, MidiStatusBadge } from '../midi';
 import { useSlideImage } from '../render';
@@ -10,9 +10,9 @@ import { cheatSheet } from './cheatSheet';
 import { presenterInput, sendToStage, usePresenterStore } from './control';
 import { talkClock } from './preflight';
 
-const NO_SOUND: AudioLevels = { active: false, level: 0, bass: 0, mid: 0, treble: 0, beat: 0 };
+const NO_SOUND: MeterLevels = { active: false, level: 0, bass: 0, mid: 0, treble: 0, beat: 0 };
 /** The stage's sound levels, as last reported (ten times a second). */
-const stageAudio = (): AudioLevels => usePresenterStore.getState().stage?.audio ?? NO_SOUND;
+const stageAudio = (): MeterLevels => usePresenterStore.getState().stage?.audio ?? NO_SOUND;
 
 const NOTES_SIZE_KEY = 'stagekeys.presenter.notesSize';
 const NOTES_SIZES = [18, 23, 28, 34, 42] as const;
@@ -198,6 +198,24 @@ export function PresenterView() {
               )}
             </>
           )}
+          {(stage?.music ?? current?.music) && (
+            <>
+              <div className="label">Music</div>
+              <div className="presenter-music" data-testid="presenter-music">
+                {stage?.music ? (
+                  <>
+                    <span className="music-state">{stage.music.playing ? '▶' : '❚❚'}</span>{' '}
+                    {stage.music.name} · {formatTrackTime(stage.music.time)}
+                    {stage.music.duration > 0 && ` / ${formatTrackTime(stage.music.duration)}`}
+                  </>
+                ) : (
+                  <span className="muted">
+                    This slide's song starts when it arrives. M plays it.
+                  </span>
+                )}
+              </div>
+            </>
+          )}
           <div className="label">MIDI</div>
           <MidiMonitorView lines={stage?.monitor ?? []} />
           <div className="presenter-stats">
@@ -235,6 +253,14 @@ export function PresenterView() {
           data-testid="presenter-sound"
         >
           Sound in {soundIn ? 'on' : 'off'} (L)
+        </button>
+        <button
+          className={stage?.music?.playing ? 'toggle on' : 'toggle'}
+          aria-pressed={stage?.music?.playing ?? false}
+          onClick={act({ type: 'music.toggle' })}
+          data-testid="presenter-music-toggle"
+        >
+          {stage?.music ? `Music ${stage.music.playing ? 'playing' : 'paused'}` : 'Music'} (M)
         </button>
         <button
           className={keysOnStage ? 'toggle on' : 'toggle'}

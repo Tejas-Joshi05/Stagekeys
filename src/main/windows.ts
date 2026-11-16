@@ -37,6 +37,8 @@ function webPreferences(): Electron.WebPreferences {
     nodeIntegration: false,
     webSecurity: true,
     backgroundThrottling: false,
+    // Music starts from a key on the MIDI keyboard, which is not a click in the window.
+    autoplayPolicy: 'no-user-gesture-required',
   };
 }
 

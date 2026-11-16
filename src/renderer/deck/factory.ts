@@ -22,6 +22,7 @@ export function createSlide(name = ''): Slide {
     notes: '',
     transition: { ...DEFAULT_TRANSITION },
     mappings: [],
+    music: null,
   };
 }
 

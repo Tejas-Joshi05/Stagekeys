@@ -33,6 +33,8 @@ const ONCE_PER_PRESS: ReadonlySet<Action['type']> = new Set<Action['type']>([
   'show.panic',
   'audio.togglePiano',
   'audio.toggleInput',
+  'music.toggle',
+  'music.stop',
   'view.toggleKeys',
 ]);
 /** Longer than any echo or bounce, shorter than anyone presses twice on purpose. */

@@ -28,6 +28,7 @@ import { BUNDLED_FONTS, isBundledFont, listSystemFonts } from '../render';
 import { newId } from '../shared/util';
 import { CheckField, ColourField, NumField, Section, SelectField, TextField } from './fields';
 import { alignOffsets, type AlignMode } from './geometry';
+import { MusicSection } from './MusicSection';
 import { useEditorUi } from './uiStore';
 
 const NO_ZONES: readonly Zone[] = [];
@@ -120,6 +121,7 @@ function SlideProps() {
           />
         </div>
       </Section>
+      <MusicSection slide={slide} />
       <Section title="Layers">
         {layers.length === 0 && (
           <p className="hint">

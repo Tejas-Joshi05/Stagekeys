@@ -93,6 +93,8 @@ export interface StagekeysApi {
   readBackup(path: string, name: string): Promise<Result<string>>;
 
   importImages(deckPath: string): Promise<Result<ImportedAsset[]>>;
+  /** Asks for one music file and copies it into the deck. null when cancelled. */
+  importAudio(deckPath: string): Promise<Result<ImportedAsset | null>>;
   readAsset(deckPath: string, file: string): Promise<Result<Uint8Array>>;
 
   saveTextFile(options: TextFileSave): Promise<Result<string | null>>;
@@ -146,6 +148,7 @@ export const CHANNELS = {
   listBackups: 'deck:listBackups',
   readBackup: 'deck:readBackup',
   importImages: 'asset:import',
+  importAudio: 'asset:importAudio',
   readAsset: 'asset:read',
   saveTextFile: 'file:saveText',
   openTextFile: 'file:openText',

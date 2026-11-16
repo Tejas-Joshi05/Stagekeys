@@ -107,6 +107,8 @@ describe('keyboard shortcuts', () => {
     expect(actionForKey(key('k'), 'show')).toEqual({ type: 'view.toggleKeys' });
     expect(actionForKey(key('p'), 'show')).toEqual({ type: 'audio.togglePiano' });
     expect(actionForKey(key('l'), 'show')).toEqual({ type: 'audio.toggleInput' });
+    expect(actionForKey(key('m'), 'show')).toEqual({ type: 'music.toggle' });
+    expect(actionForKey(key('x'), 'show')).toEqual({ type: 'music.stop' });
   });
 
   it('toggles the piano and keys picture with shift-command in the editor', () => {

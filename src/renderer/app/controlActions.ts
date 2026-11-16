@@ -29,6 +29,8 @@ import {
   pasteClipboard,
   previewSetParam,
   previewTrigger,
+  stopMusicPreview,
+  toggleMusicPreview,
   useEditorUi,
 } from '../editor';
 import { sendToStage, startShow, usePresenterStore } from '../presenter';
@@ -230,4 +232,14 @@ export function registerControlActions(): void {
     updateSettings({ audioInput: { enabled: !useSettings.getState().audioInput.enabled } });
   });
   actions.register('audio.setSensitivity', (a) => setAudioSensitivity(a.value));
+
+  // Music: played on the stage during a show, previewed in the editor otherwise.
+  actions.register('music.toggle', (a, source) => {
+    if (showing()) sendToStage(a, source === 'keyboard' ? 'keyboard' : 'ui');
+    else toggleMusicPreview();
+  });
+  actions.register('music.stop', (a, source) => {
+    if (showing()) sendToStage(a, source === 'keyboard' ? 'keyboard' : 'ui');
+    else stopMusicPreview();
+  });
 }

@@ -32,6 +32,19 @@ const MIME_BY_EXT: Record<string, string> = {
 };
 export const IMAGE_EXTENSIONS = Object.keys(MIME_BY_EXT).map((e) => e.slice(1));
 
+const AUDIO_MIME_BY_EXT: Record<string, string> = {
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
+  '.ogg': 'audio/ogg',
+  '.oga': 'audio/ogg',
+  '.flac': 'audio/flac',
+};
+export const AUDIO_EXTENSIONS = Object.keys(AUDIO_MIME_BY_EXT).map((e) => e.slice(1));
+
+export type AssetKind = 'image' | 'audio';
+
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export function isBundlePath(p: string): boolean {
@@ -199,11 +212,15 @@ export function copyBundle(from: string, to: string): Promise<Result<null>> {
   });
 }
 
-export async function importAsset(bundle: string, source: string): Promise<Result<ImportedAsset>> {
+export async function importAsset(
+  bundle: string,
+  source: string,
+  kind: AssetKind = 'image',
+): Promise<Result<ImportedAsset>> {
   try {
     const ext = path.extname(source).toLowerCase();
-    const mime = MIME_BY_EXT[ext];
-    if (!mime) return err(`Unsupported image type: ${ext || 'unknown'}`);
+    const mime = (kind === 'audio' ? AUDIO_MIME_BY_EXT : MIME_BY_EXT)[ext];
+    if (!mime) return err(`Unsupported ${kind} type: ${ext || 'unknown'}`);
     const bytes = await fs.readFile(source);
     const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
     const file = `${hash}${ext}`;

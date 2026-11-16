@@ -12,9 +12,22 @@ export {
   useAudioInputStore,
   type AudioDevice,
   type AudioInputStatus,
+  type LevelSource,
 } from './input';
 export {
+  CROSSFADE_MS,
+  formatTrackTime,
+  MUSIC_TRIM,
+  MusicPlayer,
+  type MusicCue,
+  type MusicPlayerOptions,
+  type MusicStatus,
+} from './music';
+export {
   bandsFromSpectrum,
+  SPECTRUM_BANDS,
+  spectrumBandHz,
+  spectrumFromDecibels,
   LevelFollower,
   responseFor,
   rms,
@@ -23,7 +36,7 @@ export {
   type AudioResponse,
   type RawLevels,
 } from './levels';
-export { AudioMeter } from './AudioMeter';
+export { AudioMeter, type MeterLevels } from './AudioMeter';
 
 export interface PianoOptions {
   bus: MidiBus;

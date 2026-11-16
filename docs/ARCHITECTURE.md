@@ -106,7 +106,7 @@ Deck bundle on disk:
 ```
 MyTalk.stagekeys/
   deck.json             the document, schemaVersion at the top
-  assets/               images, named by content hash
+  assets/               images and music, named by content hash
   backups/              deck-<timestamp>.json, last 20 kept
 ```
 
@@ -115,13 +115,14 @@ Every deck lives in a bundle from the moment it is created. A new deck starts as
 ```ts
 Deck     { schemaVersion, meta, slides[], mappings[], zones[], assets }
 Meta     { title, created, updated, canvas: { width: 1920, height: 1080 }, targetMinutes }
-Slide    { id, name, background, elements[], notes, transition, mappings[] }
+Slide    { id, name, background, elements[], notes, transition, mappings[], music }
+Music    { assetId, volume, start, fadeIn, fadeOut, keepPlaying } | null
 Element  = Text | Shape(rect | ellipse | line) | Image | Animation
            common: { id, name, x, y, width, height, rotation, opacity, locked, hidden }
 Animation element { animationId, params, bindings[] }   // bindings: MIDI or sound source -> param, with curve and range
 Mapping  { id, trigger, filters, action, curve?, enabled }
 Zone     { id, name, colour, fromNote, toNote }
-Asset    { id, file, mime, width, height }
+Asset    { id, file, mime, width, height }   // audio/* assets are stored as 1 x 1
 ```
 
 **Load pipeline**: read JSON, read `schemaVersion`, run numbered migrations up to current, then zod-parse. Each migration is `(older: unknown) => newer` in its own file with its own test and a fixture deck. A deck from a newer app version is refused with a clear message and is never overwritten.
@@ -199,6 +200,12 @@ defineAnimation({
 The riso animations (ASCII garden, Pressed flowers) use artwork bundled inline (`animations/assets/`, decoded at startup by `preloadArt`). The ASCII garden samples an ink-density map into a small canvas about 30 times a second and draws one GPU particle per glyph cell from a shared glyph atlas, two particle containers for the two inks. Shared artwork textures live for the whole app, so no instance can destroy a texture another is drawing with.
 
 The ASCII vignette uses the same glyph particles for a frame around the slide. It is the model for reacting to two sources differently: sound (`inputs.audio`) moves the whole shape, while keys leave local marks in their own ink. It only writes the cells whose glyph changed.
+
+## Music
+
+`audio/music.ts` holds a `MusicPlayer`: one `<audio>` element per music file (read from the bundle through `readAsset` and played from a blob URL), each through its own gain node into one shared analyser and on to the speakers. The stage owns one for the show and the editor one for **Listen**; the editor's is disposed when a show starts or the deck changes. `AudioInput.setMusic(player)` makes `audioInput.read()` mix the music's levels with the sound input's (the louder wins per value), so every audio-reactive animation and binding follows the song with no change of its own. Music levels are trimmed (`MUSIC_TRIM`) to sit in the same range as a voice at the middle sensitivity.
+
+The stage starts a slide's song in `goto` after the slide changes, fades it when its slide is left (unless `keepPlaying`), and leaves an already-playing song alone if the next slide asks for the same file. Every play, fade and stop bumps a generation counter so a slow file load that was overtaken gives up. Windows are created with `autoplayPolicy: 'no-user-gesture-required'` because a song starts from a MIDI key, not a click, and the CSP allows `media-src blob:`. See `docs/decisions/0007-music.md`.
 
 Animations that are stepped through with key presses (Text reveal, Step sequence) also define `progress(state)`. The stage adds it up for the current slide and sends it in its 10 Hz status message, so the presenter view can show how many presses are left. `listensToSound(params)` lets the pre-show check know that an animation moves to sound by itself.
 

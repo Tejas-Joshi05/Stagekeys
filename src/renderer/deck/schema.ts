@@ -2,7 +2,10 @@ import { z } from 'zod';
 import { CurveSchema, MappingSchema, ZoneSchema } from '../mapping';
 
 /**
- * Deck schema, version 4.
+ * Deck schema, version 5.
+ *
+ * Version 5 (Stagekeys 0.6.0): a slide can carry music (`music`), a song from
+ * the deck's assets that plays on the stage when the slide arrives.
  *
  * Version 4 (Stagekeys 0.5.0): mappings can be triggered by a chord, and
  * slides have more transitions; a transition gains `cell` and `glyphs` for
@@ -18,7 +21,7 @@ import { CurveSchema, MappingSchema, ZoneSchema } from '../mapping';
  *   1. bump CURRENT_SCHEMA_VERSION,
  *   2. add a numbered migration in ./migrations with a test and fixture.
  */
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 5;
 
 const finite = z.number().refine(Number.isFinite, 'Must be a finite number');
 const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Expected a #rrggbb colour');
@@ -151,6 +154,30 @@ export const TransitionSchema = z.object({
   glyphs: z.enum(TRANSITION_GLYPH_NAMES).default('riso'),
 });
 
+/** A song that starts when its slide arrives. */
+export const MusicSchema = z.object({
+  /** An audio asset in the deck. */
+  assetId: z.string().min(1),
+  /** 0..1. */
+  volume: z.number().min(0).max(1).default(0.8),
+  /** Seconds into the song to start from. */
+  start: finite.min(0).max(36000).default(0),
+  /** Milliseconds to fade in over. 0 starts at full volume. */
+  fadeIn: finite.min(0).max(20000).default(0),
+  /** Milliseconds to fade out over when the slide is left. */
+  fadeOut: finite.min(0).max(20000).default(1500),
+  /** Keep playing on the following slides, until a slide with other music or a stop. */
+  keepPlaying: z.boolean().default(false),
+});
+
+export const DEFAULT_MUSIC = {
+  volume: 0.8,
+  start: 0,
+  fadeIn: 0,
+  fadeOut: 1500,
+  keepPlaying: false,
+} as const;
+
 export const SlideSchema = z.object({
   id: z.string().min(1),
   name: z.string().default(''),
@@ -161,12 +188,15 @@ export const SlideSchema = z.object({
   transition: TransitionSchema.default({ ...DEFAULT_TRANSITION }),
   /** Per-slide MIDI mappings. These win over the deck's global mappings. */
   mappings: z.array(MappingSchema).default([]),
+  /** A song that starts when this slide arrives, or null. */
+  music: MusicSchema.nullable().default(null),
 });
 
 export const AssetSchema = z.object({
   id: z.string().min(1),
   /** File name inside the bundle's assets/ folder. */
   file: z.string().min(1),
+  /** image/... for pictures, audio/... for music (stored as 1 x 1). */
   mime: z.string(),
   width: finite.min(1),
   height: finite.min(1),
@@ -199,5 +229,6 @@ export type AnimationElement = z.infer<typeof AnimationElementSchema>;
 export type Binding = z.infer<typeof BindingSchema>;
 export type Listen = z.infer<typeof ListenSchema>;
 export type Transition = z.infer<typeof TransitionSchema>;
+export type Music = z.infer<typeof MusicSchema>;
 export type Asset = z.infer<typeof AssetSchema>;
 export type ElementType = SlideElement['type'];

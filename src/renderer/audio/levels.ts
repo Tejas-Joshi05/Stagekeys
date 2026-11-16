@@ -26,7 +26,17 @@ export interface AudioLevels {
   treble: number;
   /** Jumps to 1 on a sudden rise (a clap, a kick, a hard consonant) and fades in about a quarter second. */
   beat: number;
+  /**
+   * Loudness in SPECTRUM_BANDS bands from low to high (about 40 Hz to 12 kHz,
+   * spaced like a piano keyboard), each 0..1. The same array every frame.
+   */
+  spectrum: Float32Array;
 }
+
+/** How many bands `AudioLevels.spectrum` has. */
+export const SPECTRUM_BANDS = 32;
+const SPECTRUM_LOW_HZ = 40;
+const SPECTRUM_HIGH_HZ = 12000;
 
 /** Linear amplitudes straight from the analyser, before any shaping. Full scale is about 1. */
 export interface RawLevels {
@@ -34,6 +44,8 @@ export interface RawLevels {
   bass: number;
   mid: number;
   treble: number;
+  /** SPECTRUM_BANDS raw band amplitudes, when the source measures them. */
+  spectrum?: Float32Array;
 }
 
 export interface AudioResponse {
@@ -96,6 +108,7 @@ export class LevelFollower {
     mid: 0,
     treble: 0,
     beat: 0,
+    spectrum: new Float32Array(SPECTRUM_BANDS),
   };
   private average = 0;
   private sinceBeat = 1;
@@ -106,7 +119,11 @@ export class LevelFollower {
   /** True when every value has settled at zero, so stepping with silence would change nothing. */
   get silent(): boolean {
     const l = this.levels;
-    return l.level === 0 && l.bass === 0 && l.mid === 0 && l.treble === 0 && l.beat === 0;
+    if (l.level !== 0 || l.bass !== 0 || l.mid !== 0 || l.treble !== 0 || l.beat !== 0) {
+      return false;
+    }
+    for (let i = 0; i < l.spectrum.length; i++) if (l.spectrum[i] !== 0) return false;
+    return true;
   }
 
   step(raw: RawLevels, dt: number, sensitivity: number): AudioLevels {
@@ -120,6 +137,11 @@ export class LevelFollower {
     l.bass = follow(l.bass, shape(raw.bass, r), dt, r);
     l.mid = follow(l.mid, shape(raw.mid * MID_TILT, r), dt, r);
     l.treble = follow(l.treble, shape(raw.treble * TREBLE_TILT, r), dt, r);
+    const bands = raw.spectrum;
+    for (let i = 0; i < l.spectrum.length; i++) {
+      const target = bands ? shape((bands[i] ?? 0) * spectrumTilt(i), r) : 0;
+      l.spectrum[i] = follow(l.spectrum[i] ?? 0, target, dt, r);
+    }
 
     // Beats: the sound jumping well above its own recent average.
     const energy = Math.min(4, raw.level * r.gain);
@@ -143,6 +165,7 @@ export class LevelFollower {
   reset(): void {
     const l = this.levels;
     l.level = l.bass = l.mid = l.treble = l.beat = 0;
+    l.spectrum.fill(0);
     this.average = 0;
     this.sinceBeat = 1;
   }
@@ -185,4 +208,38 @@ export function rms(samples: Float32Array): number {
     sum += v * v;
   }
   return samples.length > 0 ? Math.sqrt(sum / samples.length) : 0;
+}
+
+/** Higher bands carry less energy; lift them gradually so a full mix sits roughly level. */
+function spectrumTilt(band: number): number {
+  return 1 + (2.5 * band) / Math.max(1, SPECTRUM_BANDS - 1);
+}
+
+/** Frequency (Hz) where spectrum band `band` starts. Bands are evenly spaced in pitch. */
+export function spectrumBandHz(band: number): number {
+  return SPECTRUM_LOW_HZ * Math.pow(SPECTRUM_HIGH_HZ / SPECTRUM_LOW_HZ, band / SPECTRUM_BANDS);
+}
+
+/**
+ * Loudness of SPECTRUM_BANDS pitch-spaced bands from an analyser's spectrum
+ * (decibels per bin). Written into `out`, which must hold SPECTRUM_BANDS values.
+ * A band narrower than one bin borrows the nearest bin, so low bands are never empty.
+ */
+export function spectrumFromDecibels(
+  decibels: Float32Array,
+  binHz: number,
+  out: Float32Array,
+): Float32Array {
+  const bins = decibels.length;
+  for (let band = 0; band < out.length; band++) {
+    const from = Math.max(1, Math.floor(spectrumBandHz(band) / binHz));
+    const to = Math.min(bins - 1, Math.max(from, Math.floor(spectrumBandHz(band + 1) / binHz) - 1));
+    let power = 0;
+    for (let i = from; i <= to; i++) {
+      const db = decibels[i] ?? -Infinity;
+      if (db >= -100) power += Math.pow(10, db / 10);
+    }
+    out[band] = Math.sqrt(power) * 4;
+  }
+  return out;
 }

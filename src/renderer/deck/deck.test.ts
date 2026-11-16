@@ -22,6 +22,7 @@ import { DeckVersionError, migrateDeck, migrations, type Migration } from './mig
 import v1Fixture from './migrations/fixtures/v1-deck.json';
 import v2Fixture from './migrations/fixtures/v2-deck.json';
 import v3Fixture from './migrations/fixtures/v3-deck.json';
+import v4Fixture from './migrations/fixtures/v4-deck.json';
 import { CURRENT_SCHEMA_VERSION, DeckSchema, type Deck } from './schema';
 import { openSession, redo, sealHistory, undo, useDeckStore } from './store';
 
@@ -540,7 +541,7 @@ describe('migration 003: version 3 decks gain the ASCII transition settings', ()
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.migratedFrom).toBe(3);
-    expect(result.deck.schemaVersion).toBe(4);
+    expect(result.deck.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(result.deck.meta.title).toBe('Version 3 fixture');
     expect(result.deck.meta.targetMinutes).toBe(25);
     expect(result.deck.mappings).toHaveLength(2);
@@ -607,5 +608,51 @@ describe('migration 003: version 3 decks gain the ASCII transition settings', ()
     expect(deckNow().slides.map((s) => s.transition.kind)).toEqual(['ascii-rain', 'ascii-rain']);
     undo();
     expect(deckNow().slides.map((s) => s.transition.kind)).toEqual(['cut', 'cut']);
+  });
+});
+
+describe('migration 004: version 4 decks gain slide music', () => {
+  it('opens the version 4 fixture with no music and everything else intact', () => {
+    const result = parseDeck(JSON.stringify(v4Fixture));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.migratedFrom).toBe(4);
+    expect(result.deck.schemaVersion).toBe(5);
+    expect(result.deck.meta.title).toBe('Version 4 fixture');
+    expect(result.deck.mappings.map((m) => m.trigger.kind)).toContain('chord');
+    expect(result.deck.slides[0]?.transition).toEqual({
+      kind: 'ascii-wipe',
+      duration: 700,
+      cell: 48,
+      glyphs: 'code',
+    });
+    for (const slide of result.deck.slides) expect(slide.music).toBeNull();
+  });
+
+  it('keeps music that is already there and leaves odd slides alone', () => {
+    const table = { 4: migrations[4] as Migration };
+    const music = { assetId: 'a1', volume: 0.5 };
+    const out = migrateDeck({ schemaVersion: 4, slides: [{ music }, {}, 3] }, 5, table).deck;
+    expect(out.slides).toEqual([{ music }, { music: null }, 3]);
+    expect(migrateDeck({ schemaVersion: 4 }, 5, table).deck).toEqual({ schemaVersion: 5 });
+  });
+
+  it('fills in music defaults and rejects a bad volume', () => {
+    const raw = JSON.parse(JSON.stringify(createEmptyDeck('Music'))) as {
+      slides: Record<string, unknown>[];
+    };
+    const slide = raw.slides[0];
+    if (!slide) throw new Error('no slide');
+    slide.music = { assetId: 'song' };
+    expect(DeckSchema.parse(raw).slides[0]?.music).toEqual({
+      assetId: 'song',
+      volume: 0.8,
+      start: 0,
+      fadeIn: 0,
+      fadeOut: 1500,
+      keepPlaying: false,
+    });
+    slide.music = { assetId: 'song', volume: 2 };
+    expect(DeckSchema.safeParse(raw).success).toBe(false);
   });
 });

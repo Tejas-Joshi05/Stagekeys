@@ -164,4 +164,17 @@ describe('save as and assets', () => {
     await writeFile(file, 'hi');
     expect((await importAsset(bundle(), file)).ok).toBe(false);
   });
+
+  it('takes music only when asked for audio, and pictures only when asked for images', async () => {
+    await writeDeck(bundle(), '{}', false);
+    const song = path.join(dir, 'Song.MP3');
+    await writeFile(song, Buffer.from([7, 7, 7]));
+    const audio = await importAsset(bundle(), song, 'audio');
+    expect(audio.ok && audio.value.mime).toBe('audio/mpeg');
+    expect(audio.ok && audio.value.file.endsWith('.mp3')).toBe(true);
+    expect((await importAsset(bundle(), song)).ok).toBe(false);
+    const image = path.join(dir, 'pic.png');
+    await writeFile(image, Buffer.from([1]));
+    expect((await importAsset(bundle(), image, 'audio')).ok).toBe(false);
+  });
 });

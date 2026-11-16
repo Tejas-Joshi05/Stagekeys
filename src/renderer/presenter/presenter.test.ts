@@ -153,6 +153,31 @@ describe('pre-show checks', () => {
     expect(warnings[0]).toMatch(/No MIDI keyboard/);
   });
 
+  it('needs no sound input for a slide with its own song, and warns when the song file is missing', () => {
+    const deck = createEmptyDeck();
+    const slide = deck.slides[0];
+    if (!slide) throw new Error('no slide');
+    slide.elements.push(createAnimation('sound-spectrum', 'Spectrum', 0, 0));
+    slide.music = {
+      assetId: 'song',
+      volume: 0.8,
+      start: 0,
+      fadeIn: 0,
+      fadeOut: 1500,
+      keepPlaying: false,
+    };
+    expect(preflight(deck, ready).join(' ')).toMatch(/music whose file is missing/);
+    deck.assets.song = {
+      id: 'song',
+      file: 'abc.mp3',
+      mime: 'audio/mpeg',
+      width: 1,
+      height: 1,
+      name: 'Song.mp3',
+    };
+    expect(preflight(deck, ready)).toEqual([]);
+  });
+
   it('warns when slides react to sound but sound input is off or broken', () => {
     const deck = createEmptyDeck();
     deck.slides[0]?.elements.push(createAnimation('ascii-vignette', 'Vignette', 0, 0));

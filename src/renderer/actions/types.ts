@@ -73,6 +73,11 @@ export const ActionSchema = z.discriminatedUnion('type', [
   plain('audio.toggleInput'),
   /** 0 = stiffest .. 1 = most sensitive. */
   z.object({ type: z.literal('audio.setSensitivity'), value: z.number().min(0).max(1) }),
+  // Music
+  /** Pauses or resumes the music; with none playing, starts this slide's music. */
+  plain('music.toggle'),
+  /** Fades the music out and stops it. */
+  plain('music.stop'),
 ]);
 
 export type Action = z.infer<typeof ActionSchema>;
@@ -95,6 +100,8 @@ export const MAPPABLE_ACTIONS = [
   'audio.togglePiano',
   'audio.toggleInput',
   'audio.setSensitivity',
+  'music.toggle',
+  'music.stop',
   'view.toggleKeys',
 ] as const satisfies readonly ActionType[];
 
@@ -110,5 +117,7 @@ export const ACTION_LABELS: Record<(typeof MAPPABLE_ACTIONS)[number], string> = 
   'audio.togglePiano': 'Piano sound on/off',
   'audio.toggleInput': 'Sound input on/off',
   'audio.setSensitivity': 'Set sound sensitivity',
+  'music.toggle': 'Music play/pause',
+  'music.stop': 'Music stop (fade out)',
   'view.toggleKeys': 'Show/hide keys picture',
 };

@@ -53,6 +53,15 @@ export const StageStateSchema = z.object({
       beat: z.number(),
     })
     .optional(),
+  /** The music playing on the stage, if any. Times in seconds. */
+  music: z
+    .object({
+      name: z.string(),
+      playing: z.boolean(),
+      time: z.number(),
+      duration: z.number(),
+    })
+    .optional(),
 });
 export type StageState = z.infer<typeof StageStateSchema>;
 

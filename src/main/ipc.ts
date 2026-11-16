@@ -225,6 +225,31 @@ export function registerIpc(): void {
     fail<ImportedAsset[]>,
   );
   handle(
+    CHANNELS.importAudio,
+    z.tuple([bundlePath]),
+    async ([deck]): Promise<Result<ImportedAsset | null>> => {
+      if (isShowActive()) return err(SHOW_BLOCKED);
+      let source: string | null;
+      const e2eAudio = process.env.STAGEKEYS_E2E_AUDIO_PATH;
+      if (isE2E && e2eAudio) {
+        source = e2eAudio;
+      } else {
+        const win = getControlWindow();
+        if (!win) return ok(null);
+        const result = await dialog.showOpenDialog(win, {
+          title: 'Add Music',
+          properties: ['openFile'],
+          filters: [{ name: 'Music', extensions: files.AUDIO_EXTENSIONS }],
+        });
+        source = result.canceled ? null : (result.filePaths[0] ?? null);
+      }
+      if (!source) return ok(null);
+      const one = await files.importAsset(deck, source, 'audio');
+      return one.ok ? one : err(`${path.basename(source)}: ${one.error}`);
+    },
+    fail<ImportedAsset | null>,
+  );
+  handle(
     CHANNELS.readAsset,
     z.tuple([bundlePath, fileName]),
     ([deck, file]) => files.readAsset(deck, file),

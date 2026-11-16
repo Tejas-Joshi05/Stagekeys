@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { AudioInput } from './input';
-import { bandsFromSpectrum, LevelFollower, responseFor, rms, type RawLevels } from './levels';
+import {
+  bandsFromSpectrum,
+  LevelFollower,
+  responseFor,
+  rms,
+  SILENT_RAW,
+  SPECTRUM_BANDS,
+  spectrumBandHz,
+  spectrumFromDecibels,
+  type RawLevels,
+} from './levels';
+import { formatTrackTime } from './music';
 
 const raw = (level: number, partial: Partial<RawLevels> = {}): RawLevels => ({
   level,
@@ -206,5 +217,91 @@ describe('sound input', () => {
     expect(input.read(30100).active).toBe(false);
     input.setSensitivity(Number.NaN);
     expect(input.sensitivity).toBe(1);
+  });
+});
+
+describe('spectrum', () => {
+  it('measures a tone in the band that holds its pitch, and nowhere else', () => {
+    const binHz = 48000 / 2048;
+    const decibels = new Float32Array(1024).fill(-140);
+    const bin = Math.round(1000 / binHz);
+    decibels[bin] = -12;
+    const out = spectrumFromDecibels(decibels, binHz, new Float32Array(SPECTRUM_BANDS));
+    const loudest = out.indexOf(Math.max(...out));
+    expect(spectrumBandHz(loudest)).toBeLessThanOrEqual(bin * binHz);
+    expect(spectrumBandHz(loudest + 1)).toBeGreaterThan(bin * binHz);
+    expect([...out].filter((v) => v > 0)).toHaveLength(1);
+  });
+
+  it('spaces bands evenly in pitch from 40 Hz to 12 kHz', () => {
+    expect(spectrumBandHz(0)).toBeCloseTo(40);
+    expect(spectrumBandHz(SPECTRUM_BANDS)).toBeCloseTo(12000);
+    const ratio = spectrumBandHz(1) / spectrumBandHz(0);
+    expect(spectrumBandHz(11) / spectrumBandHz(10)).toBeCloseTo(ratio);
+  });
+
+  it('follows the spectrum with the same response as the other levels, and settles back', () => {
+    const follower = new LevelFollower();
+    const spectrum = new Float32Array(SPECTRUM_BANDS).fill(0.02);
+    follower.step({ level: 0.02, bass: 0.02, mid: 0.02, treble: 0.02, spectrum }, 0.05, 1);
+    expect(follower.levels.spectrum[0]).toBeGreaterThan(0.5);
+    for (let i = 0; i < 200; i++) follower.step(SILENT_RAW, 0.05, 1);
+    expect(follower.silent).toBe(true);
+    follower.step({ level: 0.02, bass: 0.02, mid: 0.02, treble: 0.02, spectrum }, 0.05, 1);
+    follower.reset();
+    expect([...follower.levels.spectrum].every((v) => v === 0)).toBe(true);
+  });
+});
+
+describe('music in the levels', () => {
+  const options = { requestAccess: () => Promise.resolve(false), mock: true, onProblem: () => {} };
+  const song = (level: number) => ({
+    measure: (out: RawLevels): RawLevels | null => {
+      if (level === 0) return null;
+      out.level = out.bass = out.mid = out.treble = level;
+      out.spectrum?.fill(level);
+      return out;
+    },
+  });
+
+  it('moves the levels with sound input switched off', () => {
+    const input = new AudioInput();
+    input.start(options);
+    input.configure({ enabled: false, sensitivity: 1, deviceId: '' });
+    input.setMusic(song(0.05));
+    const levels = input.read(1000);
+    expect(levels.active).toBe(true);
+    expect(levels.level).toBeGreaterThan(0.5);
+    expect(levels.spectrum[10]).toBeGreaterThan(0.5);
+    input.setMusic(null);
+    expect(input.read(1100).active).toBe(false);
+  });
+
+  it('takes the louder of the music and the microphone', () => {
+    const input = new AudioInput();
+    input.start(options);
+    // Most sensitive: 1000x gain, no gate, instant, so the raw values come straight through.
+    input.configure({ enabled: true, sensitivity: 1, deviceId: '' });
+    input.setMusic(song(0.0002));
+    input.inject({ level: 0.0009, bass: 0, mid: 0, treble: 0 });
+    const levels = input.read(1000);
+    expect(levels.level).toBeCloseTo(0.9, 1);
+    expect(levels.bass).toBeCloseTo(0.2, 1);
+  });
+
+  it('spreads injected bass, mid and treble over the spectrum', () => {
+    const input = new AudioInput();
+    input.start(options);
+    input.configure({ enabled: true, sensitivity: 1, deviceId: '' });
+    input.inject({ level: 0.05, bass: 0.05, mid: 0, treble: 0 });
+    const levels = input.read(1000);
+    expect(levels.spectrum[0]).toBeGreaterThan(0.5);
+    expect(levels.spectrum[SPECTRUM_BANDS - 1]).toBe(0);
+  });
+
+  it('writes track times as minutes and seconds', () => {
+    expect(formatTrackTime(0)).toBe('0:00');
+    expect(formatTrackTime(65.9)).toBe('1:05');
+    expect(formatTrackTime(Number.NaN)).toBe('0:00');
   });
 });

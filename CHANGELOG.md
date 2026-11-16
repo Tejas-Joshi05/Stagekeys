@@ -2,7 +2,24 @@
 
 Stagekeys follows semantic versioning. Deck files carry their own `schemaVersion`.
 
-## 0.5.2 (unreleased)
+## 0.6.0 (unreleased)
+
+Deck schema is now version 5 (slide music). Older decks open unchanged and are saved as version 5. A deck saved by 0.6.0 does not open in 0.5.x.
+
+### Music
+
+- **A slide can carry a song.** With nothing selected, Properties › Music › Add music… copies an MP3, WAV, M4A, AAC, OGG or FLAC file into the deck. On stage the song starts when its slide arrives and fades out when you leave, or keeps playing on the following slides if you ask it to. Volume, start point, fade in and fade out are per slide. A ♪ on the thumbnail marks slides with music.
+- **Animations follow the music** exactly as they follow sound input (loudness, bass, middle, treble, beats and bindings), with or without a microphone. With both, the louder of the two wins.
+- **Listen** in the editor plays it, so animations can be tuned to the real song.
+- New actions **Music play/pause** (M during a show) and **Music stop** (X), mappable to pads; Panic fades the music out too. Both count as one press per press, like next slide.
+- The presenter view shows the song, whether it is playing and how far in, with a Music button.
+- The sound levels gain a 32-band spectrum (about 40 Hz to 12 kHz, spaced like a keyboard) for animations that want more than bass, middle and treble.
+
+### New animation: Sound spectrum
+
+- The sound as columns of characters, low on the left and high on the right, each as tall as that part of the sound is loud, with a second riso plate offset under the ink and peak caps that hang and fall. Keys you play lift their own column in the peak ink, so playing along shows over the song. Bars from the bottom or mirrored from the middle.
+
+## 0.5.2
 
 ### Transitions live between the slides
 

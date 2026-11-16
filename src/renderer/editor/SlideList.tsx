@@ -64,6 +64,15 @@ function SlideThumb({
           style={{ aspectRatio: aspect, background: slide.background.color }}
         >
           {image && <img src={image} alt="" draggable={false} />}
+          {slide.music && (
+            <span
+              className="thumb-music"
+              data-testid="thumb-music"
+              title={slide.music.keepPlaying ? 'Music starts here and keeps playing' : 'Music'}
+            >
+              ♪{slide.music.keepPlaying ? '→' : ''}
+            </span>
+          )}
         </div>
         {renaming ? (
           <input

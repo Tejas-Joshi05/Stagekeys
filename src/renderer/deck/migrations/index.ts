@@ -13,6 +13,7 @@ import { CURRENT_SCHEMA_VERSION } from '../schema';
 import { audioBindings } from './001-audio-bindings';
 import { talkLength } from './002-talk-length';
 import { chordsAndTransitions } from './003-chords-and-transitions';
+import { slideMusic } from './004-slide-music';
 
 export type Migration = (deck: Record<string, unknown>) => Record<string, unknown>;
 
@@ -21,6 +22,7 @@ export const migrations: Readonly<Record<number, Migration>> = {
   1: audioBindings,
   2: talkLength,
   3: chordsAndTransitions,
+  4: slideMusic,
 };
 
 export class DeckVersionError extends Error {
