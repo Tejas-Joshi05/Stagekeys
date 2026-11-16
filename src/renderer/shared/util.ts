@@ -55,3 +55,29 @@ export function isDarkColour(hex: string): boolean {
   const l = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
   return l < 0.4;
 }
+
+const NOTE_CLASS: Readonly<Record<string, number>> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+
+/**
+ * Reads notes in the order written: "F#4 G#4 A#4 B4", "Bb3, 60". A name with
+ * no octave lands in octave 4. Parts that cannot be read are left out, so a
+ * half-typed list still works.
+ */
+export function parseNoteList(text: string): number[] {
+  const out: number[] = [];
+  for (const part of text.split(/[\s,+]+/)) {
+    if (part === '') continue;
+    let note: number;
+    if (/^\d+$/.test(part)) {
+      note = Number(part);
+    } else {
+      const found = /^([a-g])([#♯b♭]?)(-?\d+)?$/i.exec(part);
+      const base = NOTE_CLASS[(found?.[1] ?? '').toLowerCase()];
+      if (!found || base === undefined) continue;
+      const accidental = found[2] === '#' || found[2] === '♯' ? 1 : found[2] ? -1 : 0;
+      note = ((found[3] === undefined ? 4 : Number(found[3])) + 1) * 12 + base + accidental;
+    }
+    if (Number.isInteger(note) && note >= 0 && note <= 127) out.push(note);
+  }
+  return out;
+}

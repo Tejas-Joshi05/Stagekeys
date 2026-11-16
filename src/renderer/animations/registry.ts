@@ -6,6 +6,7 @@ import { midiReadout } from './builtin/midiReadout';
 import { noteTrails } from './builtin/noteTrails';
 import { pressedBloom } from './builtin/pressedBloom';
 import { pulse } from './builtin/pulse';
+import { sheetMusic } from './builtin/sheetMusic';
 import { soundSpectrum } from './builtin/soundSpectrum';
 import { ripple } from './builtin/ripple';
 import { stepSequence } from './builtin/stepSequence';
@@ -30,6 +31,7 @@ const ALL: readonly RegisteredAnimation[] = [
   noteTrails,
   glyphBurst,
   soundSpectrum,
+  sheetMusic,
 ];
 
 const byId = new Map<string, RegisteredAnimation>();

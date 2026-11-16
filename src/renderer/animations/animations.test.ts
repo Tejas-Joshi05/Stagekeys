@@ -1,4 +1,16 @@
 import { bandForColumn, columnForNote } from './builtin/soundSpectrum';
+import { revealsStep } from './builtin/stepSequence';
+import { parseNoteList } from '../shared/util';
+import {
+  KEY_SIGNATURES,
+  ledgerSteps,
+  signatureSteps,
+  spelledName,
+  spellNote,
+  staveFor,
+  TREBLE,
+  BASS,
+} from './staff';
 import { Container } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -78,6 +90,7 @@ describe('animation registry', () => {
       'note-trails',
       'glyph-burst',
       'sound-spectrum',
+      'sheet-music',
     ]);
     expect(new Set(ids).size).toBe(ids.length);
     expect(getAnimation('bloom')?.name).toBe('Bloom');
@@ -666,5 +679,71 @@ describe('sound spectrum', () => {
     expect(columnForNote(66, 32)).toBe(16);
     expect(columnForNote(20, 32)).toBe(-1);
     expect(columnForNote(100, 32)).toBe(-1);
+  });
+});
+
+describe('sheet music: where notes sit and how they are spelled', () => {
+  it('puts E4 on the bottom line of the treble stave and middle C one ledger below', () => {
+    expect(spellNote(64, 0)).toEqual({ step: 30, accidental: 'none' });
+    expect(spellNote(60, 0)).toEqual({ step: 28, accidental: 'none' });
+    expect(ledgerSteps(28, TREBLE)).toEqual([28]);
+    expect(ledgerSteps(30, TREBLE)).toEqual([]);
+    expect(ledgerSteps(42, TREBLE)).toEqual([40, 42]);
+    expect(ledgerSteps(14, BASS)).toEqual([16, 14]);
+  });
+
+  it('writes the F sharp major scale with no accidentals, E sharp included', () => {
+    const fSharp = KEY_SIGNATURES['F#'];
+    const scale = [66, 68, 70, 71, 73, 75, 77, 78];
+    expect(scale.map((n) => spellNote(n, fSharp).accidental)).toEqual(Array(8).fill('none'));
+    expect(scale.map((n) => spellNote(n, fSharp).step)).toEqual([31, 32, 33, 34, 35, 36, 37, 38]);
+    expect(scale.map((n) => spelledName(n, fSharp))).toEqual([
+      'F♯',
+      'G♯',
+      'A♯',
+      'B',
+      'C♯',
+      'D♯',
+      'E♯',
+      'F♯',
+    ]);
+    // A white key that the signature sharpens needs a natural sign.
+    expect(spellNote(67, fSharp)).toEqual({ step: 32, accidental: 'natural' });
+  });
+
+  it('uses sharps in sharp keys and flats in flat keys for notes outside the key', () => {
+    expect(spellNote(61, 0)).toEqual({ step: 28, accidental: 'sharp' });
+    expect(spellNote(61, KEY_SIGNATURES.F)).toEqual({ step: 29, accidental: 'flat' });
+    expect(spellNote(70, KEY_SIGNATURES.F)).toEqual({ step: 34, accidental: 'none' });
+    expect(spellNote(71, KEY_SIGNATURES.F)).toEqual({ step: 34, accidental: 'natural' });
+    expect(spelledName(63, KEY_SIGNATURES.Eb)).toBe('E♭');
+  });
+
+  it('writes key signatures in the usual order and splits notes between two staves', () => {
+    expect(signatureSteps(2)).toEqual([38, 35]);
+    expect(signatureSteps(-2)).toEqual([34, 37]);
+    expect(signatureSteps(0)).toEqual([]);
+    expect(staveFor(28, 'both')).toBe(TREBLE);
+    expect(staveFor(27, 'both')).toBe(BASS);
+    expect(staveFor(10, 'treble')).toBe(TREBLE);
+  });
+});
+
+describe('notes that reveal steps', () => {
+  it('reads a list of notes in the order written and skips what it cannot read', () => {
+    expect(parseNoteList('F#4 G#4, A#4 B4')).toEqual([66, 68, 70, 71]);
+    expect(parseNoteList('c bb3 60 nope H2')).toEqual([60, 58, 60]);
+    expect(parseNoteList('')).toEqual([]);
+  });
+
+  it('lets any key through without a list, and only the right note with one', () => {
+    expect(revealsStep([], 0, 40)).toBe(true);
+    const scale = [66, 68, 70];
+    expect(revealsStep(scale, 0, 66)).toBe(true);
+    expect(revealsStep(scale, 0, 54)).toBe(true); // any octave
+    expect(revealsStep(scale, 0, 68)).toBe(false);
+    expect(revealsStep(scale, 1, 68)).toBe(true);
+    expect(revealsStep(scale, 3, 66)).toBe(true); // the list repeats
+    expect(revealsStep(scale, 1, null)).toBe(true); // a mapped trigger
   });
 });

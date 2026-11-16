@@ -1,6 +1,6 @@
 import { Container, Graphics, Text, TextStyle } from 'pixi.js';
 import { z } from 'zod';
-import { hexToNumber } from '../../shared/util';
+import { hexToNumber, parseNoteList } from '../../shared/util';
 import { defineAnimation, param } from '../define';
 
 interface Step {
@@ -27,7 +27,23 @@ const paramsSchema = z.object({
   gap: param.number('Gap between steps', 0.35, 0.05, 1.5),
   speed: param.number('Reveal time (s)', 0.45, 0.05, 3),
   loop: param.boolean('Start again after the last step', false),
+  notes: param.text('Notes that reveal the steps, in order (empty = any key)', ''),
 });
+
+/**
+ * Whether a key press reveals step `index`. With no notes set, any key does.
+ * With notes, step n needs note n (in any octave); the list repeats if it is
+ * shorter than the steps. A mapped trigger (no note) always counts.
+ */
+export function revealsStep(
+  notes: readonly number[],
+  index: number,
+  played: number | null,
+): boolean {
+  if (notes.length === 0 || played === null) return true;
+  const wanted = notes[index % notes.length] ?? 0;
+  return (played - wanted) % 12 === 0;
+}
 
 const easeOut = (t: number): number => 1 - Math.pow(1 - t, 3);
 
@@ -41,7 +57,7 @@ export const stepSequence = defineAnimation({
   name: 'Step sequence',
   summary: 'a diagram revealed step by step',
   description:
-    'Each key press reveals the next step and sends a signal to it. Earlier steps stay visible.',
+    'Each key press reveals the next step and sends a signal to it. Earlier steps stay visible. Give it a list of notes (a scale, say) and each step waits for its own note.',
   inputs: ['trigger'],
   defaultSize: { width: 1600, height: 260 },
   params: paramsSchema,
@@ -124,12 +140,19 @@ export const stepSequence = defineAnimation({
       };
     });
 
-    return { steps, signal, revealed: 0, horizontal, slide: Math.min(boxW, boxH) * 0.18 };
+    return {
+      steps,
+      signal,
+      revealed: 0,
+      horizontal,
+      slide: Math.min(boxW, boxH) * 0.18,
+      notes: parseNoteList(p.notes),
+    };
   },
 
   update(state, frame, inputs) {
     const p = inputs.params;
-    for (const _trigger of inputs.triggers) {
+    for (const trigger of inputs.triggers) {
       if (state.revealed >= state.steps.length) {
         if (!p.loop) continue;
         for (const s of state.steps) {
@@ -139,6 +162,7 @@ export const stepSequence = defineAnimation({
         state.revealed = 0;
         continue;
       }
+      if (!revealsStep(state.notes, state.revealed, trigger.note)) continue;
       state.revealed += 1;
     }
 

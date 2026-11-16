@@ -2,7 +2,19 @@
 
 Stagekeys follows semantic versioning. Deck files carry their own `schemaVersion`.
 
-## 0.6.1 (unreleased)
+## 0.7.0 (unreleased)
+
+### New animation: Sheet music
+
+- **What you play, written on a stave.** Every key lands as a note at the right-hand edge and drifts left, like a score being printed as it is played; a held key draws a line for as long as it is held. Treble, bass or both staves, in any of twelve major keys, with the key signature drawn and accidentals only where the key needs them (in F sharp major, an F key is written as E sharp).
+- **A set of notes.** Type a phrase (`F#4 G#4 A#4 B4 C#5`) and it waits on the stave; each note fills in when you play it, in any octave, or on any key if you prefer. Letter names can sit under the notes, and the presenter view counts them.
+- The clef signs come from a system font (Apple Symbols on macOS). Not checked on Windows.
+
+### Step sequence
+
+- **Notes that reveal the steps**: give a Step sequence a list of notes and each step waits for its own note instead of any key, so a diagram can be walked up a scale. Empty means any key, as before.
+
+## 0.6.1
 
 - **Piano volume goes to 200%.** Up to 100% it sounds exactly as before. Above that the sound is lifted after the compressor, and a limiter just under full scale keeps the loudest settings from clipping. The slider shows the percentage.
 
