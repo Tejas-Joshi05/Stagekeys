@@ -108,7 +108,7 @@ export function MusicSection({ slide }: { slide: Slide }) {
   const playingHere = !!asset && status?.playing === true && status.file === asset.file;
 
   return (
-    <Section title="Music" collapsible id="slide-music">
+    <Section title="This slide’s music">
       {!music ? (
         <>
           <p className="hint">

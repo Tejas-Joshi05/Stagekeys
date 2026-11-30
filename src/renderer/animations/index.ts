@@ -1,6 +1,8 @@
 export {
+  ANIMATION_CATEGORIES,
   defineAnimation,
   param,
+  type AnimationCategory,
   type AnimationContext,
   type AnimationDefinition,
   type AnimationInputs,

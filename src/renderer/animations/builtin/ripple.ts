@@ -19,6 +19,7 @@ export const ripple = defineAnimation({
   id: 'ripple',
   name: 'Ripple',
   summary: 'rings spread from each note',
+  category: 'playing',
   description: 'Rings expand from a point on each note. Optionally the point moves with the pitch.',
   inputs: ['trigger', 'velocity'],
   defaultSize: { width: 900, height: 600 },

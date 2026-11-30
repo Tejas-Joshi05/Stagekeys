@@ -160,6 +160,7 @@ export const glyphBurst = defineAnimation({
   id: 'glyph-burst',
   name: 'Glyph burst',
   summary: 'keys throw glyphs into the air',
+  category: 'playing',
   groups: [
     {
       title: 'Glyphs',

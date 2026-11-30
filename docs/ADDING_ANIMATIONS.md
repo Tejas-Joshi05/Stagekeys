@@ -84,7 +84,8 @@ Optional `paramsFor({ dark })` returns starting values for a newly placed instan
 
 ## How it appears in the editor
 
-- `summary`: a few words (40 characters at most) shown beside the name in the Add animation menu, such as "rings spread from each note".
+- `category` (required): the heading it is listed under in the animation browser: `'art'` (Artwork), `'playing'` (Answers your playing), `'reveal'` (Explain and reveal) or `'sound'` (Follows sound). The headings live in `ANIMATION_CATEGORIES` in `define.ts`; add one there only when none of these fits.
+- `summary`: a few words (40 characters at most) shown under the name in the animation browser, such as "rings spread from each note". The browser's search reads the name, summary and description.
 - `groups`: headings for the properties panel, each listing the parameters under it. Add them once an animation has more than about ten parameters; a test fails if a long list is left ungrouped or a group names a parameter that does not exist. Parameters you leave out appear last under "More".
 - Numeric parameters get a slider beside the number box when their range has at least eight steps, so choose `min`, `max` and `step` to match how the setting is used.
 

@@ -100,6 +100,7 @@ export const midiReadout = defineAnimation({
   id: 'midi-readout',
   name: 'MIDI readout',
   summary: 'the two numbers a key sends',
+  category: 'reveal',
   groups: [
     { title: 'What it shows', params: ['show', 'keyLabel', 'velocityLabel', 'bars', 'noteNames'] },
     { title: 'Type', params: ['fontFamily', 'fontSize', 'fontWeight', 'colour', 'accent'] },

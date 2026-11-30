@@ -102,6 +102,7 @@ export const noteTrails = defineAnimation({
   id: 'note-trails',
   name: 'Note trails',
   summary: 'a piano roll drawn as you play',
+  category: 'playing',
   groups: [
     { title: 'Bars', params: ['direction', 'speed', 'barWidth', 'velocityShows', 'rounded'] },
     { title: 'Colour', params: ['colour', 'colourHigh', 'misColour', 'misregister'] },

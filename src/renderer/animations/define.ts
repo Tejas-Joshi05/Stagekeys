@@ -33,6 +33,24 @@ export interface Trigger {
   note: number | null;
 }
 
+/**
+ * Where an animation is listed in the editor's animation browser. Every
+ * animation picks one, so the browser stays tidy however many there are.
+ */
+export type AnimationCategory = 'art' | 'playing' | 'reveal' | 'sound';
+
+/** The browser's headings, in the order it shows them. */
+export const ANIMATION_CATEGORIES: readonly {
+  id: AnimationCategory;
+  title: string;
+  hint: string;
+}[] = [
+  { id: 'art', title: 'Artwork', hint: 'ASCII and riso pieces that come alive' },
+  { id: 'playing', title: 'Answers your playing', hint: 'something happens on every note' },
+  { id: 'reveal', title: 'Explain and reveal', hint: 'step through an idea, key by key' },
+  { id: 'sound', title: 'Follows sound', hint: 'moves with the music or the room' },
+];
+
 export interface AnimationProgress {
   done: number;
   total: number;
@@ -86,8 +104,10 @@ export interface AnimationDefinition<S extends z.ZodObject, State> {
   /** Parameter schema. Every field needs a default; the properties panel is generated from it. */
   params: S;
   inputs: readonly MidiInputKind[];
-  /** A few words for the Add animation menu: "plants that ripple as you play". */
+  /** A few words for the animation browser: "plants that ripple as you play". */
   summary?: string;
+  /** Which heading of the animation browser it is listed under. */
+  category: AnimationCategory;
   /**
    * Headings for the properties panel, each with the parameters under it, in
    * order. Worth adding once there are more than ten or so parameters.
@@ -146,6 +166,7 @@ export interface RegisteredAnimation {
   name: string;
   description: string;
   summary: string;
+  category: AnimationCategory;
   groups: readonly ParamGroup[];
   schema: z.ZodObject;
   inputs: readonly MidiInputKind[];
@@ -177,6 +198,7 @@ export function defineAnimation<S extends z.ZodObject, State>(
     name: def.name,
     description: def.description,
     summary: def.summary ?? '',
+    category: def.category,
     groups: def.groups ?? [],
     schema: def.params,
     inputs: def.inputs,

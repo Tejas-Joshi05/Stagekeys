@@ -86,7 +86,7 @@ export function Welcome() {
         </div>
         <ol className="welcome-steps">
           <li>Build slides with text, images and animations that react to your keyboard.</li>
-          <li>In the Mapping tab, choose what each pad, key, knob or chord does.</li>
+          <li>In Controls, choose what each pad, key, knob or chord does.</li>
           <li>Rehearse with a timer, then present on the audience screen.</li>
         </ol>
         <HelpButton />

@@ -5,6 +5,7 @@ import {
   type ElectronApplication,
   type Page,
 } from '@playwright/test';
+import { saveFromMenu } from './helpers';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -62,10 +63,11 @@ test('create, save, reopen, present with mock MIDI, exit', async () => {
   await expect(win.getByTestId('slide-thumb')).toHaveCount(2);
 
   await win.getByTestId('add-text').click();
+  await win.getByTestId('view-layout').click();
   await expect(win.getByTestId('prop-x')).toBeVisible();
   await win.getByTestId('notes').fill('Second slide notes');
 
-  await win.getByTestId('save').click();
+  await saveFromMenu(win);
   await expect(win.getByTestId('save-status')).toHaveText('Saved');
   const saved = await readDeck();
   expect(saved.slides).toHaveLength(2);
@@ -88,8 +90,8 @@ test('create, save, reopen, present with mock MIDI, exit', async () => {
   expect(backups.length).toBeGreaterThan(0);
 
   // ── Map a key on the controller map ───────────────────────────────────────
-  // With the Mapping tab open, pressing a key chooses it instead of acting.
-  await win.getByTestId('tab-mappings').click();
+  // With Controls open, pressing a key chooses it instead of acting.
+  await win.getByTestId('tab-controls').click();
   await expect(win.getByTestId('controller-map')).toBeVisible();
   await win.evaluate(() => window.__stagekeysMidi?.([0x90, 60, 100]));
   await expect(win.getByTestId('control-name')).toContainText('C4');
@@ -100,7 +102,7 @@ test('create, save, reopen, present with mock MIDI, exit', async () => {
   await expect(win.getByTestId('slide-thumb').nth(1)).not.toHaveClass(/selected/);
 
   // The monitor shows the key press.
-  await win.getByTestId('tab-midi').click();
+  await win.getByTestId('controls-keyboard').click();
   await expect(win.getByTestId('midi-monitor')).toContainText('Note on');
 
   // ── Present ───────────────────────────────────────────────────────────────

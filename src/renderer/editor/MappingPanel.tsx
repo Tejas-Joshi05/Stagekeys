@@ -327,8 +327,8 @@ function ActionDetails({
         (targets.length === 0 ? (
           <p className="hint warn">
             {scope.kind === 'slide'
-              ? 'This slide has no animations yet. Add one from the toolbar first.'
-              : 'The deck has no animations yet. Add one from the toolbar first.'}
+              ? 'This slide has no animations yet. Add one with Animation, at the top, first.'
+              : 'The deck has no animations yet. Add one with Animation, at the top, first.'}
           </p>
         ) : (
           <SelectField
@@ -659,8 +659,8 @@ function ControlEditor({
         <h4 className="control-name">Pitch wheel</h4>
         <p className="hint">
           The pitch wheel bends values rather than firing actions. To steer an animation with it,
-          select the animation and add a binding from Pitch bend in Properties. The ASCII garden and
-          Pressed flowers lean with it on their own.
+          select the animation and, under Keys &amp; sound, tie a setting to Pitch bend. The ASCII
+          garden and Pressed flowers lean with it on their own.
         </p>
       </div>
     );
@@ -874,7 +874,7 @@ export function MappingPanel() {
     };
   }, [picking]);
 
-  // Arriving from "Map a key" in Properties: show the new mapping's control.
+  // Arriving from "Map a key" on an animation: show the new mapping's control.
   useEffect(() => {
     if (!focusId || !deck) return;
     const slide = deck.slides.find((s) => s.id === slideId);

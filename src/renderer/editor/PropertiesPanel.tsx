@@ -21,6 +21,7 @@ import {
   type AnimationElement,
   type Binding,
   type Listen,
+  type Slide,
   type SlideElement,
 } from '../deck';
 import { learnSession, type Zone } from '../mapping';
@@ -28,8 +29,7 @@ import { BUNDLED_FONTS, isBundledFont, listSystemFonts } from '../render';
 import { newId } from '../shared/util';
 import { CheckField, ColourField, NumField, Section, SelectField, TextField } from './fields';
 import { alignOffsets, type AlignMode } from './geometry';
-import { MusicSection } from './MusicSection';
-import { useEditorUi } from './uiStore';
+import { showMappings, useEditorUi, type ElementView } from './uiStore';
 
 const NO_ZONES: readonly Zone[] = [];
 
@@ -99,6 +99,32 @@ function FontField({
 
 // ── Slide (nothing selected) ────────────────────────────────────────────────
 
+/** The slide's song in one line; it is edited in Sound, next to the piano and the sound input. */
+function SlideMusicLine({ slide }: { slide: Slide }) {
+  const name = useDeckStore((s) =>
+    slide.music ? (s.deck?.assets[slide.music.assetId]?.name ?? 'Missing file') : null,
+  );
+  const openSound = (): void => useEditorUi.setState({ rightTab: 'sound' });
+  return (
+    <Section title="Music">
+      {name ? (
+        <button className="music-line" onClick={openSound} data-testid="slide-music-line">
+          <span className="music-note">♪</span>
+          <span className="music-name">{name}</span>
+          <span className="music-edit">Edit in Sound</span>
+        </button>
+      ) : (
+        <p className="hint">
+          No song on this slide.{' '}
+          <button className="link" onClick={openSound}>
+            Add one in Sound
+          </button>
+        </p>
+      )}
+    </Section>
+  );
+}
+
 function SlideProps() {
   const slide = useDeckStore((s) => getCurrentSlide(s));
   const selection = useDeckStore((s) => s.selection);
@@ -121,11 +147,12 @@ function SlideProps() {
           />
         </div>
       </Section>
-      <MusicSection slide={slide} />
+      <SlideMusicLine slide={slide} />
       <Section title="Layers">
         {layers.length === 0 && (
           <p className="hint">
-            This slide is empty. Add text, a shape, an image or an animation from the toolbar.
+            This slide is empty. Add text, a shape, an image or an animation from the bar at the
+            top.
           </p>
         )}
         <div className="layers">
@@ -272,7 +299,7 @@ const CURVE_OPTIONS: { value: Binding['curve']; label: string }[] = [
   { value: 'logarithmic', label: 'Logarithmic' },
 ];
 
-function AnimationProps({ el }: { el: AnimationElement }) {
+function AnimationProps({ el, view }: { el: AnimationElement; view: 'look' | 'play' }) {
   const zones = useDeckStore((s) => s.deck?.zones) ?? NO_ZONES;
   const slideId = useDeckStore((s) => s.currentSlideId);
   const def = getAnimation(el.animationId);
@@ -321,7 +348,7 @@ function AnimationProps({ el }: { el: AnimationElement }) {
         max: 1,
       },
     );
-    useEditorUi.setState({ rightTab: 'mappings', focusMappingId: id });
+    showMappings(id);
     learnSession.start(id, action, (learned) => {
       const scope = { kind: 'slide' as const, slideId };
       updateMapping(
@@ -338,20 +365,9 @@ function AnimationProps({ el }: { el: AnimationElement }) {
     });
   };
 
-  return (
-    <>
-      <Section
-        title={def.name}
-        actions={
-          <button
-            onClick={() => dispatch({ type: 'anim.trigger', elementId: el.id, value: 1 }, 'ui')}
-            data-testid="anim-test"
-          >
-            Test
-          </button>
-        }
-      >
-        <p className="hint">{def.description}</p>
+  if (view === 'look') {
+    return (
+      <>
         {groupControls(def).map((group) => (
           <div key={group.title} className="param-group" data-testid="param-group">
             {group.title && <h4>{group.title}</h4>}
@@ -368,9 +384,14 @@ function AnimationProps({ el }: { el: AnimationElement }) {
                   return (
                     <div className="field" key={control.key}>
                       <span>{control.label}</span>
-                      <span className="bound-note" data-testid="bound-note">
+                      <button
+                        className="bound-note"
+                        data-testid="bound-note"
+                        title="Change it under Keys & sound"
+                        onClick={() => useEditorUi.setState({ elementView: 'play' })}
+                      >
                         Follows {source.toLowerCase()}
-                      </span>
+                      </button>
                     </div>
                   );
                 }
@@ -388,8 +409,12 @@ function AnimationProps({ el }: { el: AnimationElement }) {
             </div>
           </div>
         ))}
-      </Section>
+      </>
+    );
+  }
 
+  return (
+    <>
       <Section title="Reacts to keys">
         <SelectField<Listen['mode']>
           label="Which keys"
@@ -416,7 +441,7 @@ function AnimationProps({ el }: { el: AnimationElement }) {
               onChange={(zoneId) => setListen({ zoneId: zoneId || undefined })}
             />
           ) : (
-            <p className="hint">No zones yet. Create one in the Mappings tab.</p>
+            <p className="hint">No zones yet. Make one in Controls › What controls do.</p>
           ))}
         {el.listen.mode === 'range' && (
           <div className="grid2">
@@ -440,7 +465,7 @@ function AnimationProps({ el }: { el: AnimationElement }) {
       </Section>
 
       <Section
-        title="MIDI and sound bindings"
+        title="Settings that follow playing or sound"
         actions={
           bindable.length > 0 && (
             <button
@@ -469,8 +494,8 @@ function AnimationProps({ el }: { el: AnimationElement }) {
       >
         {el.bindings.length === 0 && (
           <p className="hint">
-            Bind a parameter to velocity, a knob, pitch bend or the sound input so it changes as you
-            play or speak.
+            Tie a setting to how hard you play, a knob, pitch bend or the sound, so it changes as
+            you play or speak.
           </p>
         )}
         {el.bindings.map((b, i) => {
@@ -550,8 +575,27 @@ const ALIGN: { mode: AlignMode; label: string }[] = [
   { mode: 'bottom', label: 'Bottom' },
 ];
 
+const VIEW_LABELS: Record<ElementView, string> = {
+  look: 'Look',
+  play: 'Keys & sound',
+  layout: 'Layout',
+};
+
+/**
+ * The views a selection has: how it looks (text, shapes, animations), what
+ * drives it (animations), and where it sits (everything).
+ */
+function viewsFor(single: SlideElement | null): { id: ElementView; label: string }[] {
+  const ids: ElementView[] = [];
+  if (single && single.type !== 'image') ids.push('look');
+  if (single?.type === 'animation') ids.push('play');
+  ids.push('layout');
+  return ids.map((id) => ({ id, label: VIEW_LABELS[id] }));
+}
+
 function ElementProps({ elements }: { elements: SlideElement[] }) {
   const canvas = useDeckStore((s) => s.deck?.meta.canvas);
+  const chosenView = useEditorUi((s) => s.elementView);
   const first = elements[0];
   if (!first || !canvas) return null;
   const ids = elements.map((e) => e.id);
@@ -574,16 +618,27 @@ function ElementProps({ elements }: { elements: SlideElement[] }) {
     );
   };
 
-  // Animations fill most of the slide and have many settings of their own, so their
-  // position and arranging start folded away; other elements keep them open.
-  const kind = single?.type === 'animation' ? 'animation' : 'element';
+  const anim = single?.type === 'animation' ? single : null;
+  const def = anim ? getAnimation(anim.animationId) : undefined;
+  const views = viewsFor(single);
+  const view = views.some((v) => v.id === chosenView) ? chosenView : (views[0]?.id ?? 'layout');
 
   return (
     <>
       <div className="element-head">
         <span className="element-type">
-          {single ? TYPE_LABEL[single.type] : `${elements.length} elements`}
+          {def ? def.name : single ? TYPE_LABEL[single.type] : `${elements.length} elements`}
         </span>
+        {anim && (
+          <button
+            className="test-button"
+            onClick={() => dispatch({ type: 'anim.trigger', elementId: anim.id, value: 1 }, 'ui')}
+            title="Play it as if a key were pressed"
+            data-testid="anim-test"
+          >
+            Test
+          </button>
+        )}
         {single && (
           <input
             type="text"
@@ -594,8 +649,29 @@ function ElementProps({ elements }: { elements: SlideElement[] }) {
           />
         )}
       </div>
+      {def && <p className="hint element-about">{def.description}</p>}
 
-      {single?.type === 'text' && (
+      {views.length > 1 && (
+        <div className="segmented views" role="tablist" aria-label="Settings">
+          {views.map((v) => (
+            <button
+              key={v.id}
+              role="tab"
+              aria-selected={view === v.id}
+              className={view === v.id ? 'on' : ''}
+              onClick={() => useEditorUi.setState({ elementView: v.id })}
+              data-testid={`view-${v.id}`}
+            >
+              {v.label}
+              {v.id === 'play' && anim && anim.bindings.length > 0 && (
+                <span className="count">{anim.bindings.length}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {view === 'look' && single?.type === 'text' && (
         <Section title="Text">
           <TextField
             label="Content"
@@ -658,7 +734,7 @@ function ElementProps({ elements }: { elements: SlideElement[] }) {
         </Section>
       )}
 
-      {single?.type === 'shape' && (
+      {view === 'look' && single?.type === 'shape' && (
         <Section title="Shape">
           <div className="grid2">
             {single.shape !== 'line' && (
@@ -695,113 +771,104 @@ function ElementProps({ elements }: { elements: SlideElement[] }) {
         </Section>
       )}
 
-      {single?.type === 'animation' && <AnimationProps el={single} />}
+      {anim && (view === 'look' || view === 'play') && <AnimationProps el={anim} view={view} />}
 
-      {/* What the element is comes first; where it sits is needed less often. */}
-      <Section
-        key={`position:${kind}`}
-        title="Position and size"
-        collapsible
-        id={`position:${kind}`}
-        defaultOpen={kind !== 'animation'}
-      >
-        <div className="grid2">
-          <NumField
-            label="X"
-            testId="prop-x"
-            value={first.x}
-            onChange={(v) => edit((el) => void (el.x = v), 'x')}
-          />
-          <NumField
-            label="Y"
-            testId="prop-y"
-            value={first.y}
-            onChange={(v) => edit((el) => void (el.y = v), 'y')}
-          />
-          <NumField
-            label="Width"
-            value={first.width}
-            min={1}
-            onChange={(v) => edit((el) => void (el.width = v), 'w')}
-          />
-          <NumField
-            label="Height"
-            value={first.height}
-            min={1}
-            onChange={(v) => edit((el) => void (el.height = v), 'h')}
-          />
-          <NumField
-            label="Rotation°"
-            value={first.rotation}
-            min={-360}
-            max={360}
-            onChange={(v) => edit((el) => void (el.rotation = v), 'rot')}
-          />
-          <NumField
-            label="Opacity"
-            slider
-            value={first.opacity}
-            min={0}
-            max={1}
-            step={0.05}
-            onChange={(v) => edit((el) => void (el.opacity = v), 'opacity')}
-          />
-        </div>
-        <div className="row">
-          <CheckField
-            label="Locked"
-            value={first.locked}
-            onChange={(v) => edit((el) => void (el.locked = v), 'locked')}
-          />
-          <CheckField
-            label="Hidden"
-            value={first.hidden}
-            onChange={(v) => edit((el) => void (el.hidden = v), 'hidden')}
-          />
-        </div>
-      </Section>
+      {view === 'layout' && (
+        <>
+          <Section title="Position and size">
+            <div className="grid2">
+              <NumField
+                label="X"
+                testId="prop-x"
+                value={first.x}
+                onChange={(v) => edit((el) => void (el.x = v), 'x')}
+              />
+              <NumField
+                label="Y"
+                testId="prop-y"
+                value={first.y}
+                onChange={(v) => edit((el) => void (el.y = v), 'y')}
+              />
+              <NumField
+                label="Width"
+                value={first.width}
+                min={1}
+                onChange={(v) => edit((el) => void (el.width = v), 'w')}
+              />
+              <NumField
+                label="Height"
+                value={first.height}
+                min={1}
+                onChange={(v) => edit((el) => void (el.height = v), 'h')}
+              />
+              <NumField
+                label="Rotation°"
+                value={first.rotation}
+                min={-360}
+                max={360}
+                onChange={(v) => edit((el) => void (el.rotation = v), 'rot')}
+              />
+              <NumField
+                label="Opacity"
+                slider
+                value={first.opacity}
+                min={0}
+                max={1}
+                step={0.05}
+                onChange={(v) => edit((el) => void (el.opacity = v), 'opacity')}
+              />
+            </div>
+            <div className="row">
+              <CheckField
+                label="Locked"
+                value={first.locked}
+                onChange={(v) => edit((el) => void (el.locked = v), 'locked')}
+              />
+              <CheckField
+                label="Hidden"
+                value={first.hidden}
+                onChange={(v) => edit((el) => void (el.hidden = v), 'hidden')}
+              />
+            </div>
+          </Section>
 
-      <Section
-        key={`arrange:${kind}`}
-        title="Arrange"
-        collapsible
-        id={`arrange:${kind}`}
-        defaultOpen={kind !== 'animation'}
-      >
-        <div className="button-grid">
-          {ALIGN.map((a) => (
-            <button
-              key={a.mode}
-              onClick={() => align(a.mode)}
-              title={
-                single
-                  ? `Align ${a.label.toLowerCase()} on the slide`
-                  : `Align ${a.label.toLowerCase()}`
-              }
-            >
-              {a.label}
-            </button>
-          ))}
-        </div>
-        <div className="button-grid">
-          <button onClick={() => dispatch({ type: 'edit.order', to: 'front' }, 'ui')}>
-            To front
-          </button>
-          <button onClick={() => dispatch({ type: 'edit.order', to: 'forward' }, 'ui')}>
-            Forward
-          </button>
-          <button onClick={() => dispatch({ type: 'edit.order', to: 'backward' }, 'ui')}>
-            Backward
-          </button>
-          <button onClick={() => dispatch({ type: 'edit.order', to: 'back' }, 'ui')}>
-            To back
-          </button>
-          <button onClick={() => dispatch({ type: 'edit.duplicate' }, 'ui')}>Duplicate</button>
-          <button className="danger" onClick={() => dispatch({ type: 'edit.delete' }, 'ui')}>
-            Delete
-          </button>
-        </div>
-      </Section>
+          <Section title="Arrange">
+            <div className="button-grid">
+              {ALIGN.map((a) => (
+                <button
+                  key={a.mode}
+                  onClick={() => align(a.mode)}
+                  title={
+                    single
+                      ? `Align ${a.label.toLowerCase()} on the slide`
+                      : `Align ${a.label.toLowerCase()}`
+                  }
+                >
+                  {a.label}
+                </button>
+              ))}
+            </div>
+            <div className="button-grid">
+              <button onClick={() => dispatch({ type: 'edit.order', to: 'front' }, 'ui')}>
+                To front
+              </button>
+              <button onClick={() => dispatch({ type: 'edit.order', to: 'forward' }, 'ui')}>
+                Forward
+              </button>
+              <button onClick={() => dispatch({ type: 'edit.order', to: 'backward' }, 'ui')}>
+                Backward
+              </button>
+              <button onClick={() => dispatch({ type: 'edit.order', to: 'back' }, 'ui')}>
+                To back
+              </button>
+              <button onClick={() => dispatch({ type: 'edit.duplicate' }, 'ui')}>Duplicate</button>
+              <button className="danger" onClick={() => dispatch({ type: 'edit.delete' }, 'ui')}>
+                Delete
+              </button>
+            </div>
+          </Section>
+        </>
+      )}
     </>
   );
 }

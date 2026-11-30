@@ -410,6 +410,7 @@ export const asciiVignette = defineAnimation({
   id: 'ascii-vignette',
   name: 'ASCII vignette',
   summary: 'a frame that moves to sound and keys',
+  category: 'art',
   groups: [
     { title: 'Shape', params: ['shape', 'opening', 'softness', 'wobble', 'invert'] },
     {

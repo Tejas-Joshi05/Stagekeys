@@ -1,4 +1,5 @@
 import { _electron as electron, expect, test } from '@playwright/test';
+import { addAnimation, saveFromMenu } from './helpers';
 import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -44,7 +45,8 @@ test('animations play, the show survives a stress run, and export works', async 
   await expect(win.getByTestId('help')).toHaveCount(0);
 
   // Slide 1: a Bloom, which starts with velocity bound to its size.
-  await win.getByTestId('add-animation').selectOption('bloom');
+  await addAnimation(win, 'bloom');
+  await win.getByTestId('view-play').click();
   await expect(win.getByTestId('binding')).toHaveCount(1);
   await win.getByTestId('anim-test').click();
   await win.evaluate(() => window.__stagekeysMidi?.([0x90, 64, 120]));
@@ -62,24 +64,28 @@ test('animations play, the show survives a stress run, and export works', async 
     'glyph-burst',
   ]) {
     await win.getByTestId('add-slide').click();
-    await win.getByTestId('add-animation').selectOption(id);
+    await addAnimation(win, id);
     await win.getByTestId('add-rect').click();
     await win.getByTestId('add-text').click();
   }
-  await win.getByTestId('add-animation').selectOption('pulse');
+  await addAnimation(win, 'pulse');
   await expect(win.getByTestId('slide-thumb')).toHaveCount(10);
 
   // The last animation follows the sound input through a binding.
+  await win.getByTestId('view-play').click();
   await win.getByTestId('add-binding').click();
   await win
     .getByTestId('binding')
     .last()
     .getByLabel('Driven by')
     .selectOption({ label: 'Sound: loudness' });
+  await win.getByTestId('view-look').click();
   await expect(win.getByTestId('bound-note')).toContainText('sound: loudness');
 
   // A planned length for the talk, for the countdown in the presenter view.
+  await win.getByTestId('show-setup').click();
   await win.getByTestId('talk-length').fill('20');
+  await win.keyboard.press('Escape');
 
   // Every slide arrives through an ASCII transition, so the stress run below hammers those too.
   // Transitions are chips between the slide thumbnails: one fewer than there are slides.
@@ -107,7 +113,7 @@ test('animations play, the show survives a stress run, and export works', async 
   await win.keyboard.press('Escape');
 
   // A chord, learned by holding three keys: C4 + E4 + G4 goes to the next slide.
-  await win.getByTestId('tab-mappings').click();
+  await win.getByTestId('tab-controls').click();
   await win.getByTestId('map-chord').click();
   await expect(win.getByTestId('chord-listening')).toBeVisible();
   await win.evaluate(() => {
@@ -121,9 +127,9 @@ test('animations play, the show survives a stress run, and export works', async 
   });
   await expect(win.getByTestId('mapping-input')).toHaveText('Chord C4 + E4 + G4');
   await expect(win.getByTestId('chord-notes')).toHaveValue('C4 E4 G4');
-  await win.getByTestId('tab-properties').click();
+  await win.getByTestId('tab-design').click();
 
-  await win.getByTestId('save').click();
+  await saveFromMenu(win);
   await expect(win.getByTestId('save-status')).toHaveText('Saved');
 
   // ── Rehearse and hammer it ────────────────────────────────────────────────

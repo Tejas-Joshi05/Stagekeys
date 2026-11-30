@@ -5,20 +5,20 @@ What to do so the talk runs without surprises. Stagekeys guards against crashes 
 ## The day before
 
 - Open the final deck and run one full **Rehearse** on the projector or a second screen. The report afterwards shows time per slide.
-- Plug in the MPK mini, open the MIDI & sound tab and press a pad and turn a knob. If the keys picture does not light the right pad or knob, use **Teach the pads** / **Teach the knobs**.
-- Type the slot length in minutes into the toolbar's talk length box. The presenter view then counts down and turns rose near the end.
+- Plug in the MPK mini, open **Controls › Keyboard setup** and press a pad and turn a knob. If the keys picture does not light the right pad or knob, use **Teach the pads** / **Teach the knobs**.
+- Click the screen button beside Rehearse and type the slot length in minutes under **Talk length**. The presenter view then counts down and turns rose near the end.
 - Decide on the piano sound now (⇧⌘P). It is remembered.
-- If a slide has music (♪ on its thumbnail): open it in the installed app and press **Listen** in Properties › Music to hear it play. Set its volume against the piano if you will play along.
-- If any slide reacts to sound: switch **Sound input** on in the MIDI & sound tab **in the installed app, before the show**, and allow the microphone when macOS asks. The stage never asks (that would be a dialog mid-show), and macOS may ask again after the app is reinstalled. Speak and watch the meter move, then set the sensitivity.
+- If a slide has music (♪ on its thumbnail): open it in the installed app and press **Listen** in the **Sound** tab to hear it play. The **Music** lane under the slide shows which slides each song plays over. Set its volume against the piano if you will play along.
+- If any slide reacts to sound: switch **Sound input** on in the **Sound** tab **in the installed app, before the show**, and allow the microphone when macOS asks. The stage never asks (that would be a dialog mid-show), and macOS may ask again after the app is reinstalled. Speak and watch the meter move, then set the sensitivity.
 - Keep the deck's photos at normal sizes. Stagekeys shrinks anything over 3840 pixels, but smaller files load faster.
 
 ## At the venue
 
 1. Turn on **Do Not Disturb** and quit other apps (notifications and other apps are the one thing Stagekeys cannot block).
-2. Connect the projector **before** pressing Present, and check the toolbar's display picker shows it.
-3. Plug in the MPK mini and check the toolbar says **MIDI connected**.
+2. Connect the projector **before** pressing Present, and check the screen button beside Rehearse shows it.
+3. Plug in the MPK mini and check the top bar says **MIDI connected** (on a narrow window, a lit dot).
 4. Press **Present**. The stage prepares every slide for about half a second (images decoded, shaders ready), then shows the first slide.
-5. If slides react to sound, check the meter in the MIDI & sound tab moves when you speak. A louder room needs a stiffer sensitivity than your desk did; a knob mapped to "Set sound sensitivity" lets you change it mid-talk.
+5. If slides react to sound, check the meter in the **Sound** tab moves when you speak. A louder room needs a stiffer sensitivity than your desk did; a knob mapped to "Set sound sensitivity" lets you change it mid-talk.
 6. If sound should come from the venue speakers, choose the output in macOS Sound settings before presenting. Slide music and the piano both go to that output. Play the music slide in a rehearsal at the venue to set the level with the sound desk.
 
 When the show starts, read any notices in the corner of the presenter view: they say if the keyboard is not connected or if sound-reactive slides will not hear anything. Under the notes, "On this slide" lists what each pad, knob and key does on the slide you are on.
@@ -33,7 +33,7 @@ When the show starts, read any notices in the corner of the presenter view: they
 
 ## The MPK mini IV has three ports
 
-It appears as a MIDI port, a DAW port and a Software port. Stagekeys copes with a press arriving on more than one, but for a show choose **MPK mini IV MIDI Port** under MIDI & sound › Device so only the keys, pads and knobs are heard.
+It appears as a MIDI port, a DAW port and a Software port. Stagekeys copes with a press arriving on more than one, but for a show choose **MPK mini IV MIDI Port** under **Controls › Keyboard setup › Device** so only the keys, pads and knobs are heard.
 
 ## Chords and transitions
 

@@ -56,6 +56,7 @@ export const stepSequence = defineAnimation({
   id: 'step-sequence',
   name: 'Step sequence',
   summary: 'a diagram revealed step by step',
+  category: 'reveal',
   description:
     'Each key press reveals the next step and sends a signal to it. Earlier steps stay visible. Give it a list of notes (a scale, say) and each step waits for its own note.',
   inputs: ['trigger'],

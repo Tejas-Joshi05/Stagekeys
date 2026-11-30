@@ -222,6 +222,7 @@ export const sheetMusic = defineAnimation({
   id: 'sheet-music',
   name: 'Sheet music',
   summary: 'what you play, written on a stave',
+  category: 'reveal',
   groups: [
     { title: 'What it shows', params: ['mode', 'key', 'clef'] },
     { title: 'What you play', params: ['speed', 'trails'] },

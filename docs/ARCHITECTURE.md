@@ -63,7 +63,7 @@ src/
     midi/               device access, hot-plug, parsing, event bus, input state, mock + virtual keyboard
     mapping/            mapping model, matching, curves, zones, MIDI Learn, import/export
     deck/               schema, migrations, store, commands (undo/redo), persistence client
-    editor/             slide list, canvas tools, properties panel, notes
+    editor/             top bar, slide list, canvas tools, the Design / Controls / Sound panels, the dock (notes, music lane)
     render/             PixiJS slide renderer shared by editor, thumbnails, stage, export
     animations/         registry, host, built-ins (one file each), riso artwork and glyph atlas
     audio/              the optional piano (Web Audio voices), and sound input measured for animations
@@ -157,7 +157,9 @@ Web MIDI -> parser -> event bus (ring buffer, no React) -> mapping engine -> dis
 
 **The MPK mini IV**: `midi/controller.ts` names each message's physical control (key, pad, knob, wheel, pedal) using the controller profile from settings: pads are notes on the pad channel, knobs are the profile's eight CCs. The keys picture (`midi/keysOverlay.ts`) is a plain canvas that redraws only when `MidiInputState.version` changes; the stage draws its own copy, and the presenter view draws a mirror fed by the stage's 10 Hz status message.
 
-**Mapping editor**: the Mapping tab shows the controller. While it is open, a `ControlPicker` sits in the mapping engine ahead of the mappings: a press chooses that control in the editor and does nothing else. The editor polls the picker at 10 Hz, so no React render happens per message.
+**Editor layout**: the right panel answers one question per tab, so new features have an obvious home: **Design** (`PropertiesPanel`, what is on the slide; a selected element splits into Look, Keys & sound and Layout), **Controls** (`MappingPanel` and `KeyboardPanel`, what your hands do) and **Sound** (`SoundPanel`, what the room hears). Under the canvas, `Dock` holds the notes and the music lane; `musicLane.ts` works out, purely, which slides each song plays over, the same way the stage does. The animation browser lists the registry by each definition's `category`, so a new animation needs no editor change. Tabs, sub-views and the dock tab are UI state in `editor/uiStore.ts`, not actions: they change what is shown, never what the deck or show does. See `docs/decisions/0009-editor-layout.md`.
+
+**Mapping editor**: Controls › What controls do shows the controller. While it is open, a `ControlPicker` sits in the mapping engine ahead of the mappings: a press chooses that control in the editor and does nothing else. The editor polls the picker at 10 Hz, so no React render happens per message.
 
 **Piano**: `audio/` subscribes to the bus after the mapping engine, so it can tell keys that triggered a mapping and keep them silent. It runs in whichever window owns MIDI, so it never doubles.
 

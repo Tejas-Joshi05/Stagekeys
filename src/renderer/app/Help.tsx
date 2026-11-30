@@ -5,19 +5,23 @@ import { useAppStore } from './appStore';
 const STEPS: readonly { title: string; text: string }[] = [
   {
     title: '1. Build slides',
-    text: 'Add text, shapes, images and animations from the toolbar. Click something to change it in Properties, on the right. The chips between the slides on the left are the transitions: click one to change it. With nothing selected, Properties › Music gives a slide a song that plays when it arrives. Notes for yourself go under the slide.',
+    text: 'Add text, shapes, images and animations from the bar at the top; Animation lists them all, by kind, with a search. Click something to change it in Design, on the right: Look, Keys & sound (what drives an animation) and Layout. The chips between the slides on the left are the transitions: click one to change it. Notes for yourself go under the slide.',
   },
   {
-    title: '2. Plug in the keyboard',
+    title: '2. Add music and sound',
+    text: 'Sound, on the right, gives the slide a song that plays when it arrives, and holds the piano and the sound input. Music, under the slide, shows which songs play over which slides.',
+  },
+  {
+    title: '3. Plug in the keyboard',
     text: 'Animations react to any key straight away. Press Test in an animation’s settings, or just play, to see it in the editor.',
   },
   {
-    title: '3. Decide what the controls do',
-    text: 'Open the Mapping tab, press a pad, key or knob, and choose what it does: next slide, play an animation, turn a setting. “Map a chord” makes several keys held together act as one.',
+    title: '4. Decide what the controls do',
+    text: 'Open Controls, press a pad, key or knob, and choose what it does: next slide, play an animation, turn a setting. “Map a chord” makes several keys held together act as one. Keyboard setup, under Controls, picks the device and shows the monitor.',
   },
   {
-    title: '4. Rehearse, then present',
-    text: 'Rehearse runs the show with a timer and tells you how long each slide took. Present does the same on the audience screen chosen in the toolbar.',
+    title: '5. Rehearse, then present',
+    text: 'Rehearse runs the show with a timer and tells you how long each slide took. Present does the same on the audience screen, chosen with the screen button beside Rehearse.',
   },
 ];
 

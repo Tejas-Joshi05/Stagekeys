@@ -1,4 +1,5 @@
 import { _electron as electron, expect, test, type Page } from '@playwright/test';
+import { addAnimation } from './helpers';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -44,10 +45,10 @@ test('sound input hears a device in the editor and hands it to the stage for a s
   const win = await app.firstWindow();
   await win.getByTestId('new-deck').click();
   await expect(win.getByTestId('editor')).toBeVisible();
-  await win.getByTestId('add-animation').selectOption('ascii-vignette');
+  await addAnimation(win, 'ascii-vignette');
 
   // Off until asked for.
-  await win.getByRole('button', { name: 'MIDI & sound' }).click();
+  await win.getByTestId('tab-sound').click();
   await expect(win.getByTestId('audio-input-status')).toHaveText('Off');
   expect(await win.evaluate(() => window.__stagekeysSound?.())).toBe(0);
 

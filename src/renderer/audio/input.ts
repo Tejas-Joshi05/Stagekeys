@@ -266,7 +266,7 @@ export class AudioInput {
       options.onProblem(
         refused
           ? 'Sound input is blocked. Allow the microphone for Stagekeys in System Settings › Privacy & Security.'
-          : 'No sound input was found. Plug one in, or choose another in the MIDI & sound tab.',
+          : 'No sound input was found. Plug one in, or choose another in the Sound tab.',
       );
     }
   }

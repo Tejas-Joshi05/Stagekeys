@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { DisplayInfo } from '../../ipc/contract';
 import { dispatch, type Action } from '../actions';
-import { listAnimations } from '../animations';
 import { setTargetMinutes, setTitle, useDeckStore } from '../deck';
 import { MidiStatusBadge, useMidiStore } from '../midi';
 import { setShowDisplay, usePresenterStore } from '../presenter';
 import { api } from '../shared/api';
 import { useSettings } from '../shared/settings';
+import { AnimationBrowser } from './AnimationBrowser';
+import { Popover } from './Popover';
+import { useEditorUi } from './uiStore';
 
 /** Small line icons, drawn on a 16-unit grid with the current text colour. */
 const ICONS: Record<string, ReactNode> = {
@@ -41,6 +43,19 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M4 9.5h2M7 9.5h2M10 9.5h2M4 6.5h1.5M9.5 6.5h2.5" />
     </>
   ),
+  animation: (
+    <>
+      <path d="M8 2v3M8 11v3M2 8h3M11 8h3" />
+      <path d="m4 4 1.5 1.5M10.5 10.5 12 12M12 4l-1.5 1.5M5.5 10.5 4 12" />
+    </>
+  ),
+  screen: (
+    <>
+      <rect x="1.5" y="2.5" width="13" height="8.5" rx="1" />
+      <path d="M5.5 14h5M8 11v3" />
+    </>
+  ),
+  chevron: <path d="m4.5 6.5 3.5 3.5 3.5-3.5" />,
 };
 
 function Icon({ name }: { name: keyof typeof ICONS }) {
@@ -73,8 +88,10 @@ function SaveStatus() {
   );
 }
 
-function DisplayPicker() {
+/** Which screen the audience sees and how long the talk should take. */
+function ShowSetup() {
   const displayId = usePresenterStore((s) => s.displayId);
+  const targetMinutes = useDeckStore((s) => s.deck?.meta.targetMinutes ?? 0);
   const [displays, setDisplays] = useState<DisplayInfo[]>([]);
   useEffect(() => {
     const refresh = () => void api().listDisplays().then(setDisplays);
@@ -86,26 +103,106 @@ function DisplayPicker() {
   const fallback = (displays.find((d) => !d.primary) ?? displays[0])?.id;
   const value = displays.some((d) => d.id === displayId) ? displayId : fallback;
   const shown = displays.find((d) => d.id === value);
+  const screenName = shown ? (shown.primary ? 'This screen' : shown.label) : 'Screen';
+
   return (
-    <select
-      className="display-picker"
-      title={`Screen the audience sees${shown ? ` (${shown.width}×${shown.height})` : ''}`}
-      aria-label="Screen the audience sees"
-      value={value ?? ''}
-      onChange={(e) => setShowDisplay(Number(e.target.value))}
+    <Popover
+      className="tool show-setup"
+      align="right"
+      testId="show-setup"
+      title="Where the audience sees the show, and how long the talk should take"
+      label={
+        <>
+          <Icon name="screen" />
+          <span className="tool-label">{screenName}</span>
+          {targetMinutes > 0 && <span className="show-minutes">{targetMinutes} min</span>}
+          <Icon name="chevron" />
+        </>
+      }
+      panelClassName="show-setup-panel"
     >
-      {displays.map((d) => (
-        <option key={d.id} value={d.id}>
-          {d.primary ? 'This screen' : d.label}
-        </option>
-      ))}
-    </select>
+      {() => (
+        <>
+          <label className="field wide">
+            <span>Audience screen</span>
+            <select
+              aria-label="Screen the audience sees"
+              value={value ?? ''}
+              onChange={(e) => setShowDisplay(Number(e.target.value))}
+            >
+              {displays.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.primary ? 'This screen' : d.label} ({d.width}×{d.height})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field wide">
+            <span>Talk length in minutes</span>
+            <input
+              type="number"
+              min={0}
+              max={600}
+              step={1}
+              placeholder="No countdown"
+              value={targetMinutes > 0 ? targetMinutes : ''}
+              onChange={(e) =>
+                setTargetMinutes(e.target.value.trim() === '' ? 0 : Number(e.target.value))
+              }
+              aria-label="Talk length in minutes"
+              data-testid="talk-length"
+            />
+          </label>
+          <p className="hint">The presenter view counts down to the talk length.</p>
+        </>
+      )}
+    </Popover>
+  );
+}
+
+const FILE_ITEMS: { label: string; keys?: string; action: Action; testId?: string }[] = [
+  { label: 'New deck', keys: '⌘N', action: { type: 'file.new' } },
+  { label: 'Open…', keys: '⌘O', action: { type: 'file.open' } },
+  { label: 'Save', keys: '⌘S', action: { type: 'file.save' }, testId: 'save' },
+  { label: 'Save as…', keys: '⇧⌘S', action: { type: 'file.saveAs' } },
+  { label: 'Export slides as PNG…', action: { type: 'file.exportPng' } },
+  { label: 'Export slides as PDF…', action: { type: 'file.exportPdf' } },
+];
+
+function FileMenu() {
+  return (
+    <Popover
+      className="quiet file-menu"
+      testId="file-menu"
+      label={
+        <>
+          File <Icon name="chevron" />
+        </>
+      }
+      panelClassName="menu"
+    >
+      {(close) =>
+        FILE_ITEMS.map((item) => (
+          <button
+            key={item.label}
+            className="menu-item"
+            data-testid={item.testId}
+            onClick={() => {
+              close();
+              dispatch(item.action, 'ui');
+            }}
+          >
+            <span>{item.label}</span>
+            {item.keys && <kbd>{item.keys}</kbd>}
+          </button>
+        ))
+      }
+    </Popover>
   );
 }
 
 export function Toolbar() {
   const title = useDeckStore((s) => s.deck?.meta.title ?? '');
-  const targetMinutes = useDeckStore((s) => s.deck?.meta.targetMinutes ?? 0);
   const canUndo = useDeckStore((s) => s.canUndo);
   const canRedo = useDeckStore((s) => s.canRedo);
   const undoLabel = useDeckStore((s) => s.undoLabel);
@@ -119,6 +216,7 @@ export function Toolbar() {
 
   return (
     <div className="toolbar" data-testid="toolbar">
+      {/* The deck: what it is called, its file, whether it is safe. */}
       <div className="tool-group deck">
         <span className="wordmark" aria-hidden>
           sk
@@ -131,20 +229,8 @@ export function Toolbar() {
           onChange={(e) => setTitle(e.target.value)}
           data-testid="deck-title"
         />
-        <button className="quiet" onClick={act({ type: 'file.new' })} title="New deck (⌘N)">
-          New
-        </button>
-        <button className="quiet" onClick={act({ type: 'file.open' })} title="Open a deck (⌘O)">
-          Open
-        </button>
-        <button
-          className="quiet"
-          onClick={act({ type: 'file.save' })}
-          data-testid="save"
-          title="Save (⌘S)"
-        >
-          Save
-        </button>
+        <SaveStatus />
+        <FileMenu />
       </div>
 
       <div className="tool-group">
@@ -170,6 +256,7 @@ export function Toolbar() {
         </button>
       </div>
 
+      {/* What can go on a slide. */}
       <div className="tool-group insert" aria-label="Add to slide">
         <button
           className="tool labelled"
@@ -180,31 +267,33 @@ export function Toolbar() {
           <Icon name="text" />
           Text
         </button>
-        <button
-          className="tool"
-          onClick={act({ type: 'element.add', kind: 'rect' })}
-          data-testid="add-rect"
-          title="Add rectangle"
-          aria-label="Rectangle"
-        >
-          <Icon name="rect" />
-        </button>
-        <button
-          className="tool"
-          onClick={act({ type: 'element.add', kind: 'ellipse' })}
-          title="Add ellipse"
-          aria-label="Ellipse"
-        >
-          <Icon name="ellipse" />
-        </button>
-        <button
-          className="tool"
-          onClick={act({ type: 'element.add', kind: 'line' })}
-          title="Add line"
-          aria-label="Line"
-        >
-          <Icon name="line" />
-        </button>
+        <span className="shape-tools">
+          <button
+            className="tool"
+            onClick={act({ type: 'element.add', kind: 'rect' })}
+            data-testid="add-rect"
+            title="Add rectangle"
+            aria-label="Rectangle"
+          >
+            <Icon name="rect" />
+          </button>
+          <button
+            className="tool"
+            onClick={act({ type: 'element.add', kind: 'ellipse' })}
+            title="Add ellipse"
+            aria-label="Ellipse"
+          >
+            <Icon name="ellipse" />
+          </button>
+          <button
+            className="tool"
+            onClick={act({ type: 'element.add', kind: 'line' })}
+            title="Add line"
+            aria-label="Line"
+          >
+            <Icon name="line" />
+          </button>
+        </span>
         <button
           className="tool labelled"
           onClick={act({ type: 'element.add', kind: 'image' })}
@@ -213,63 +302,73 @@ export function Toolbar() {
           <Icon name="image" />
           Image
         </button>
-        <select
-          className="add-animation"
-          data-testid="add-animation"
-          aria-label="Add an animation"
-          value=""
-          onChange={(e) => {
-            if (e.target.value)
-              dispatch(
-                { type: 'element.add', kind: 'animation', animationId: e.target.value },
-                'ui',
-              );
-          }}
+        <Popover
+          className="tool labelled add-animation"
+          testId="add-animation"
+          title="Add an animation"
+          panelClassName="anim-popover"
+          label={
+            <>
+              <Icon name="animation" />
+              Animation
+              <Icon name="chevron" />
+            </>
+          }
         >
-          <option value="">Add animation</option>
-          {listAnimations().map((a) => (
-            <option key={a.id} value={a.id} title={a.description}>
-              {a.summary ? `${a.name}: ${a.summary}` : a.name}
-            </option>
-          ))}
-        </select>
+          {(close) => (
+            <AnimationBrowser
+              onChoose={(animationId) => {
+                close();
+                dispatch({ type: 'element.add', kind: 'animation', animationId }, 'ui');
+                useEditorUi.setState({ rightTab: 'design', elementView: 'look' });
+              }}
+            />
+          )}
+        </Popover>
       </div>
 
       <span className="spacer" />
-      <SaveStatus />
 
-      <div className="tool-group">
+      {/* The rig: what is plugged in and what is switched on. */}
+      <div className="tool-group rig" aria-label="Rig">
+        <button
+          className="tool midi-button"
+          onClick={() => useEditorUi.setState({ rightTab: 'controls', controlsView: 'keyboard' })}
+          title="MIDI device, controller setup and the monitor"
+          data-testid="open-keyboard"
+        >
+          <MidiStatusBadge status={midiStatus} detail={midiDetail} />
+        </button>
         <button
           className={piano ? 'tool toggle on' : 'tool toggle'}
           onClick={act({ type: 'audio.togglePiano' })}
           aria-pressed={piano}
+          aria-label="Piano sound"
           title={piano ? 'Piano sound is on (⇧⌘P)' : 'Piano sound is off (⇧⌘P)'}
           data-testid="toggle-piano"
         >
           <Icon name="piano" />
-          <span className="tool-label">Piano</span>
         </button>
         <button
           className={soundIn ? 'tool toggle on' : 'tool toggle'}
           onClick={act({ type: 'audio.toggleInput' })}
           aria-pressed={soundIn}
+          aria-label="Sound input"
           title={soundIn ? 'Sound input is on (⇧⌘L)' : 'Sound input is off (⇧⌘L)'}
           data-testid="toggle-sound-input"
         >
           <Icon name="sound" />
-          <span className="tool-label">Sound in</span>
         </button>
         <button
           className={keys ? 'tool toggle on' : 'tool toggle'}
           onClick={act({ type: 'view.toggleKeys' })}
           aria-pressed={keys}
+          aria-label="Keys picture"
           title={keys ? 'Hide the keys picture (⇧⌘K)' : 'Show the keys picture (⇧⌘K)'}
           data-testid="toggle-keys"
         >
           <Icon name="keys" />
-          <span className="tool-label">Keys</span>
         </button>
-        <MidiStatusBadge status={midiStatus} detail={midiDetail} />
         <button
           className="tool"
           onClick={act({ type: 'view.toggleHelp' })}
@@ -281,28 +380,9 @@ export function Toolbar() {
         </button>
       </div>
 
+      {/* Going on stage. */}
       <div className="tool-group show">
-        <label
-          className="talk-length"
-          title="Planned length of the talk in minutes. The presenter view counts down to it. Leave empty for no countdown."
-        >
-          <span>Talk</span>
-          <input
-            type="number"
-            min={0}
-            max={600}
-            step={1}
-            placeholder="–"
-            value={targetMinutes > 0 ? targetMinutes : ''}
-            onChange={(e) =>
-              setTargetMinutes(e.target.value.trim() === '' ? 0 : Number(e.target.value))
-            }
-            aria-label="Talk length in minutes"
-            data-testid="talk-length"
-          />
-          <span>min</span>
-        </label>
-        <DisplayPicker />
+        <ShowSetup />
         <button
           onClick={act({ type: 'show.start', rehearsal: true })}
           data-testid="rehearse"

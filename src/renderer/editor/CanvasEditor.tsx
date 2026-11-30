@@ -457,7 +457,7 @@ export function CanvasEditor() {
           <p className="canvas-empty" data-testid="canvas-empty">
             This slide is empty.
             <br />
-            Add text, a shape, an image or an animation from the toolbar above.
+            Add text, a shape, an image or an animation from the bar above.
           </p>
         )}
         {editing?.type === 'text' && (

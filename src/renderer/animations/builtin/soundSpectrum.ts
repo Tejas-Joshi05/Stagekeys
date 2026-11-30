@@ -135,6 +135,7 @@ export const soundSpectrum = defineAnimation({
   id: 'sound-spectrum',
   name: 'Sound spectrum',
   summary: 'music and voice as columns of glyphs',
+  category: 'sound',
   groups: [
     { title: 'Grid', params: ['columns', 'rows', 'glyphs', 'shape', 'gain'] },
     { title: 'Playing along', params: ['keys', 'peaks', 'idle'] },

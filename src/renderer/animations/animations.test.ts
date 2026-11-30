@@ -23,7 +23,7 @@ import { asciiBar, readoutLines } from './builtin/midiReadout';
 import { barSpan, mixColour } from './builtin/noteTrails';
 import { splitUnits } from './builtin/textReveal';
 import { bindableParams, controlsFor } from './controls';
-import { defineAnimation, param, type Trigger } from './define';
+import { ANIMATION_CATEGORIES, defineAnimation, param, type Trigger } from './define';
 import { AnimationInstance, type AnimationConfig } from './host';
 import { getAnimation, listAnimations } from './registry';
 
@@ -55,6 +55,7 @@ function probe() {
   const owned = { destroy: vi.fn() };
   const def = defineAnimation({
     id: 'probe',
+    category: 'playing',
     name: 'Probe',
     description: '',
     inputs: ['trigger'],
@@ -94,6 +95,9 @@ describe('animation registry', () => {
       'sheet-music',
     ]);
     expect(new Set(ids).size).toBe(ids.length);
+    // Each is listed under one of the browser's headings.
+    const headings = new Set(ANIMATION_CATEGORIES.map((c) => c.id));
+    for (const animation of listAnimations()) expect(headings.has(animation.category)).toBe(true);
     expect(getAnimation('bloom')?.name).toBe('Bloom');
     expect(getAnimation('missing')).toBeUndefined();
   });
@@ -267,6 +271,7 @@ describe('AnimationInstance', () => {
       };
       const def = defineAnimation({
         id: 'bad',
+        category: 'playing',
         name: 'Bad',
         description: '',
         inputs: [],
@@ -295,6 +300,7 @@ describe('AnimationInstance', () => {
     const frames: number[] = [];
     const def = defineAnimation({
       id: 'dt',
+      category: 'playing',
       name: 'dt',
       description: '',
       inputs: [],
@@ -315,6 +321,7 @@ describe('live parameter changes', () => {
     let setups = 0;
     const def = defineAnimation({
       id: 'live',
+      category: 'playing',
       name: 'Live',
       description: '',
       inputs: [],
@@ -374,6 +381,7 @@ describe('sound input in animations', () => {
     const seen: { size: number; level: number; active: boolean }[] = [];
     const def = defineAnimation({
       id: 'listener',
+      category: 'playing',
       name: 'Listener',
       description: '',
       inputs: ['audio'],
@@ -605,6 +613,7 @@ describe('reveal progress', () => {
     expect(plain.progress()).toBeNull();
     const broken = defineAnimation({
       id: 'broken-progress',
+      category: 'playing',
       name: 'Broken',
       description: '',
       inputs: [],

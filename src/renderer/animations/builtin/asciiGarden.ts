@@ -459,6 +459,7 @@ export const asciiGarden = defineAnimation({
   id: 'ascii-garden',
   name: 'ASCII garden',
   summary: 'plants that ripple as you play',
+  category: 'art',
   groups: [
     { title: 'Plant', params: ['plant', 'fit', 'cellSize', 'growIn', 'autoChange', 'birds'] },
     { title: 'Ink', params: ['print', 'inkColour', 'misColour'] },

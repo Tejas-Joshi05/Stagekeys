@@ -123,7 +123,7 @@ export function ControllerMap({ profile, low, selected, marks, ranges, input, on
 
       {/* Wheels */}
       <g className={cls({ kind: 'pitch' }, 'cm-wheel')} onClick={choose({ kind: 'pitch' })}>
-        <title>Pitch wheel: steers animation values through bindings in Properties</title>
+        <title>Pitch wheel: steers animation settings chosen under Keys &amp; sound</title>
         <rect x="10" y="14" width="13" height="56" rx="4" />
         <rect
           className="cm-wheel-mark"

@@ -1,4 +1,5 @@
 import { _electron as electron, expect, test } from '@playwright/test';
+import { addAnimation } from './helpers';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -67,13 +68,17 @@ test('a slide plays its music on stage, M pauses it and leaving fades it', async
   const win = await app.firstWindow();
   await win.getByTestId('new-deck').click();
   await expect(win.getByTestId('editor')).toBeVisible();
-  await win.getByTestId('add-animation').selectOption('sound-spectrum');
+  await addAnimation(win, 'sound-spectrum');
   await win.keyboard.press('Escape');
 
-  // Add the song to slide 1.
+  // Add the song to slide 1, in Sound.
+  await win.getByTestId('tab-sound').click();
   await win.getByTestId('music-add').click();
   await expect(win.getByTestId('music-track')).toContainText('Test song.wav');
   await expect(win.getByTestId('thumb-music')).toHaveCount(1);
+  // The music lane under the slide shows where it plays.
+  await win.getByTestId('dock-music').click();
+  await expect(win.getByTestId('lane-bar')).toHaveText(/Test song\.wav/);
 
   // Listening in the editor moves the levels, with sound input off.
   await win.getByTestId('music-preview').click();

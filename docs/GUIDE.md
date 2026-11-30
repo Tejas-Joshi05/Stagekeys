@@ -2,7 +2,7 @@
 
 Stagekeys is a slide editor and presenter that you play from a MIDI keyboard. Keys, pads, knobs and chords change slides and drive animations; a song or a microphone can drive them too. This guide covers everything the app does and how to use it.
 
-It describes version 0.7.0. It is updated whenever a feature is added or changed. The same essentials are inside the app: press **?** (or F1, or the **?** button in the toolbar).
+It describes version 0.7.0. It is updated whenever a feature is added or changed. The same essentials are inside the app: press **?** (or F1, or the **?** button in the top bar).
 
 The app is built and tested on macOS with an Akai MPK mini. It should run on Windows (use Ctrl where this guide says ⌘), but that has not been tested.
 
@@ -25,28 +25,44 @@ The app is built and tested on macOS with an Akai MPK mini. It should run on Win
 ## The five-minute version
 
 1. Open Stagekeys and choose **New deck**.
-2. Add things to the slide from the toolbar: **Text**, a rectangle, an ellipse, a line, an **Image**, or an animation from **Add animation**.
-3. Click anything on the slide to change it in the **Properties** tab on the right.
-4. Plug in the MIDI keyboard. The toolbar shows **MIDI connected**. Play a key: animations on the slide react at once.
-5. Open the **Mapping** tab, press a pad, and choose **Next slide**. Press another and choose **Previous slide**.
+2. Add things to the slide from the top bar: **Text**, a rectangle, an ellipse, a line, an **Image**, or an animation from **Animation**.
+3. Click anything on the slide to change it in the **Design** tab on the right.
+4. Plug in the MIDI keyboard. The top bar shows **MIDI connected**. Play a key: animations on the slide react at once.
+5. Open the **Controls** tab, press a pad, and choose **Next slide**. Press another and choose **Previous slide**.
 6. Press **Rehearse** to run the show with a timer, or **Present** to run it on the audience screen. **Esc** ends it.
 
 ## The editor
 
-- **Toolbar** (top): new, open, save; undo and redo; the things you can add; the save status; piano, sound input and keys picture switches; MIDI status; help; the planned talk length; which screen the audience sees; Rehearse and Present.
+- **Top bar**, left to right:
+  - **The deck**: its title, the save status, and **File** (new, open, save, save as, export PNG or PDF).
+  - **Undo** and **redo**.
+  - **What you can add**: Text, rectangle, ellipse, line, Image, and **Animation**, which opens the animation browser.
+  - **Your rig**: MIDI status (click it for Keyboard setup), and switches for piano sound, sound input and the keys picture. Then **?** for help.
+  - **The show**: the screen button (which screen the audience sees, and the talk length), **Rehearse** and **Present**.
+
+  On a narrow window, Text and Image show only their icons, and MIDI status only its dot.
+
 - **Slide list** (left): click a slide to edit it, drag to reorder, double-click a name to rename. Between the slides are the transitions. **+ Slide**, **Duplicate** and **Delete** are at the bottom.
 - **Canvas** (middle): the slide. Click to select, drag to move, drag a handle to resize, drag the round handle to rotate. Double-click text to edit it. Guides appear when things line up. An empty slide says what to add.
-- **Notes** (under the canvas): speaker notes for the slide. Only you see them, in the presenter view.
-- **Right panel**, three tabs:
-  - **Properties**: the selected thing, or the slide itself when nothing is selected.
-  - **Mapping**: what the controller does.
-  - **MIDI & sound**: the controller, piano sound, sound input, keys picture and a live monitor of incoming MIDI.
+- **Under the canvas**, two tabs:
+  - **Notes**: speaker notes for the slide. Only you see them, in the presenter view.
+  - **Music**: the music lane (see [Music](#music)).
+- **Right panel**, one question per tab:
+  - **Design**: what is on the slide. The selected thing, or the slide itself when nothing is selected.
+  - **Controls**: what your hands do. **What controls do** maps pads, keys, knobs and chords; **Keyboard setup** has the MIDI device, the keys picture, teaching Stagekeys your MPK mini, and a live monitor of incoming MIDI.
+  - **Sound**: what the room hears. This slide's music, piano sound and sound input.
 
-### Properties of a selected element
+### Design: a selected element
 
-The element's own settings come first (text and font, shape colours, the animation's settings). Below are **Position and size** and **Arrange** (align, order, lock, hide), which fold away; the choice is remembered. Any setting with a range has a slider next to its number box.
+The element's name is at the top (an animation also has **Test**, and a line about what it does). Under it, its settings are split three ways:
 
-With nothing selected, Properties shows the slide: its name, background colour and **Layers**, where each element can be hidden or locked. Lock a full-slide element (such as an ASCII vignette) if it gets in the way of clicking what is under it.
+- **Look**: text and font, shape colours, or the animation's own settings under their headings.
+- **Keys & sound** (animations only): which keys it reacts to, mapping one key to it, and settings that follow playing or sound. The tab shows how many such settings there are.
+- **Layout**: position, size, rotation, opacity, lock and hide; align, order, duplicate and delete.
+
+The tab you chose stays chosen as you select other things. Any setting with a range has a slider next to its number box. A setting that follows playing or sound shows "Follows …" in Look; click it to go to Keys & sound.
+
+With nothing selected, Design shows the slide: its name, background colour, its song (edited in Sound) and **Layers**, where each element can be hidden or locked. Lock a full-slide element (such as an ASCII vignette) if it gets in the way of clicking what is under it.
 
 ## Slides and transitions
 
@@ -77,7 +93,7 @@ A transition belongs to the slide below its chip: when you drag a slide to a new
 
 ## Animations
 
-Add one from **Add animation**; the menu says in a few words what each does. Select it to change its settings, and press **Test** to play it without a keyboard.
+Click **Animation** in the top bar. The browser lists every animation under four headings: **Artwork**, **Answers your playing**, **Explain and reveal** and **Follows sound**, each with a few words on what it does. Ones that can follow sound say so. Type to search; Enter adds the first match. Select an animation to change its settings, and press **Test** to play it without a keyboard.
 
 | Animation       | What it does                                                                                                                                                                                                                                                                                                              |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -97,16 +113,16 @@ Add one from **Add animation**; the menu says in a few words what each does. Sel
 
 ### Which keys an animation listens to
 
-In the animation's settings, **Reacts to keys › Which keys** decides which keys it reacts to:
+Under **Keys & sound › Reacts to keys**, **Which keys** decides which keys it reacts to:
 
 - **Any key that is not mapped to something else** (the default). A key mapped to "Next slide" does not also set off animations.
-- **Keys in a zone**: a named stretch of the keyboard, made in the Mapping tab under **Keyboard zones**.
+- **Keys in a zone**: a named stretch of the keyboard, made in **Controls** under **Keyboard zones**.
 - **Keys in a note range**.
 - **Only keys mapped to it**: it ignores playing and reacts only to a mapping that triggers it.
 
 ### Bindings: let a control or sound drive a setting
 
-Under **MIDI and sound bindings**, **Add binding** ties one of the animation's settings to a source, continuously:
+Under **Keys & sound › Settings that follow playing or sound**, **+ Bind** ties one of the animation's settings to a source, continuously:
 
 - Velocity (how hard), a knob or CC, pitch bend, the note played.
 - Sound: loudness, bass, middle, treble, or beats.
@@ -135,7 +151,7 @@ If a deck has a vignette that reacts to sound and sound input is off, the show s
 
 ## Mapping: what the controls do
 
-Open the **Mapping** tab. It shows your controller.
+Open the **Controls** tab (**What controls do**). It shows your controller.
 
 1. Press a pad, key or knob, or click one on the picture. (While "Press a control to choose it" is ticked, pressing a control selects it instead of doing its job. Untick it to try your mappings in the editor.)
 2. Choose what it does.
@@ -145,7 +161,7 @@ What a control can do:
 | Action                                 | Notes                                                       |
 | -------------------------------------- | ----------------------------------------------------------- |
 | Next slide, Previous slide             |                                                             |
-| Go to slide number, Go to named slide  | Name slides in Properties.                                  |
+| Go to slide number, Go to named slide  | Name slides in Design.                                      |
 | Black screen toggle                    |                                                             |
 | Panic / home                           | Clears black, resets animations, stays on the slide.        |
 | Trigger animation                      | Plays one animation; how hard you hit can set its strength. |
@@ -167,7 +183,7 @@ In an animation's settings, **Map a specific key to trigger this…** makes a ma
 
 Several keys or pads held together can act as one control.
 
-1. In the Mapping tab choose **Map a chord**.
+1. In **Controls** choose **Map a chord**.
 2. Hold the keys together, then let go. The chord is shown as you play it.
 3. Choose what the chord does.
 
@@ -189,11 +205,12 @@ Good to know:
 
 A slide can carry a song. It plays on the audience screen when that slide arrives, and every animation that follows sound reacts to it, with or without a microphone. Playing along on the keyboard (with piano sound on, or with animations that follow keys) goes on top.
 
-- **Add it**: click an empty part of the slide so nothing is selected, then **Music › Add music…** in the Properties tab. MP3, WAV, M4A, AAC, OGG and FLAC work. The file is copied into the deck, so it travels with it. A **♪** on the slide's thumbnail shows which slides have music.
+- **Add it**: choose the slide, open the **Sound** tab and press **Add music…** under **This slide's music**. MP3, WAV, M4A, AAC, OGG and FLAC work. The file is copied into the deck, so it travels with it. A **♪** on the slide's thumbnail shows which slides have music.
+- **The music lane**: the **Music** tab under the canvas lays the deck's songs out across the slides, in order, one bar per song from the slide that starts it to the last slide it plays on. Click a slide number to go to it, or a bar to edit that song in Sound. It is where loops and more tracks will go.
 - **Listen** plays it in the editor, so you can tune animations to the real song. **M** does the same. Sound input does not need to be on.
 - **Volume**, **Start at** (seconds into the song), **Fade in** and **Fade out**.
 - **Keep playing on the next slides**: normally the song fades out when you leave its slide. With this on it carries on until a slide with other music, or until you stop it. Going back to a slide whose song is already playing does not restart it.
-- **During a show**: **M** pauses and resumes (or starts the slide's song if nothing is playing), **X** fades it out. Map them to pads with **Music play/pause** and **Music stop (fade out)** in the Mapping tab. Panic (H) fades the music out too.
+- **During a show**: **M** pauses and resumes (or starts the slide's song if nothing is playing), **X** fades it out. Map them to pads with **Music play/pause** and **Music stop (fade out)** in Controls. Panic (H) fades the music out too.
 - The presenter view shows the song, whether it is playing and how far in it is, with a **Music** button.
 
 How loud the music moves the animations follows the same **Sensitivity** setting as sound input.
@@ -202,7 +219,7 @@ How loud the music moves the animations follows the same **Sensitivity** setting
 
 Animations can react to a microphone or line input. The sound is only measured; it is never recorded, played or sent anywhere.
 
-- Switch it on in **MIDI & sound › Sound input**, with the microphone button in the toolbar, or with ⇧⌘L. macOS asks for permission the first time. Do this before a show: Stagekeys never raises that question during one.
+- Switch it on in **Sound › Sound input**, with the microphone button in the top bar, or with ⇧⌘L. macOS asks for permission the first time. Do this before a show: Stagekeys never raises that question during one.
 - The meter shows overall loudness, low, middle and high, and a lamp for beats.
 - **Sensitivity** runs from stiffest (only loud sound moves anything, slowly) to most sensitive (a whisper fills the meter, instantly). A loud room needs a stiffer setting than your desk.
 - **Input** chooses the device.
@@ -212,14 +229,13 @@ Only the window running the show listens: the editor while editing, the audience
 
 ## Piano sound and the keys picture
 
-- **Piano sound** (MIDI & sound tab, toolbar, ⇧⌘P): the keyboard plays a piano through the computer. Three sounds: Felt, Grand, Electric. **Volume** goes up to 200%: above 100% it gets louder without distorting, which helps on a laptop's speakers or a quiet input on the venue desk. Keys that do something (such as next slide) can stay silent, and pads can play notes too.
-- **Keys picture** (toolbar, ⇧⌘K): a small picture of the controller that lights up as you play. It can be shown in the editor and presenter view, on the audience screen, or both, in any corner.
-- **Your MPK mini** (MIDI & sound tab): if the picture lights the wrong pad or knob, use **Teach the pads** and **Teach the knobs**, and set the pad channel and where the keys start.
+- **Piano sound** (Sound tab, top bar, ⇧⌘P): the keyboard plays a piano through the computer. Three sounds: Felt, Grand, Electric. **Volume** goes up to 200%: above 100% it gets louder without distorting, which helps on a laptop's speakers or a quiet input on the venue desk. Keys that do something (such as next slide) can stay silent, and pads can play notes too.
+- **Keys picture** (Controls › Keyboard setup, top bar, ⇧⌘K): a small picture of the controller that lights up as you play. It can be shown in the editor and presenter view, on the audience screen, or both, in any corner.
+- **Your MPK mini** (Controls › Keyboard setup): if the picture lights the wrong pad or knob, use **Teach the pads** and **Teach the knobs**, and set the pad channel and where the keys start.
 
 ## Presenting
 
-- **Talk length**: type the planned minutes in the toolbar. Leave it empty for no countdown.
-- **Display picker**: choose the audience screen. Connect the projector before pressing Present.
+- **The screen button** (beside Rehearse) holds the **audience screen** and the **talk length** in minutes. Connect the projector before pressing Present. Leave the talk length empty for no countdown; when set, the button shows it.
 - **Rehearse** runs the show with a timer and afterwards reports how long each slide took. **Present** is the real thing.
 
 When a show starts, the audience screen prepares every slide for a moment, then shows the first. Your screen becomes the **presenter view**:
@@ -238,7 +254,7 @@ During a show nothing opens a dialog or steals focus. If an animation fails, it 
 ## Files, saving and backups
 
 - A deck is a `.stagekeys` bundle: the deck, its images and music, and its backups together.
-- **Save** (⌘S) and **Save As** (⇧⌘S). The toolbar shows the save status. A failed save is shown clearly.
+- **Save** (⌘S) and **Save As** (⇧⌘S). The top bar shows the save status. Save, Save As and the PNG and PDF exports are also under **File** in the top bar. A failed save is shown clearly.
 - **Autosave** writes about every 5 seconds when something has changed.
 - **Backups**: a timestamped copy is kept inside the deck on open and every couple of minutes; the newest 20 are kept. If a deck cannot be opened, Stagekeys offers its backups.
 - **Drafts**: a new deck you have edited but never saved is kept and listed on the welcome screen until you delete it. Deleting a draft asks first; it cannot be undone.
@@ -289,9 +305,9 @@ These always work, even with the MIDI keyboard unplugged.
 
 ## When something is not working
 
-- **One press does something twice, or skips slides**: Stagekeys ignores the same press arriving on a second port and will not repeat a one-off action within about a seventh of a second. If it still happens, choose one port under MIDI & sound › Device (for the MPK mini IV, "MPK mini IV MIDI Port") instead of all devices.
+- **One press does something twice, or skips slides**: Stagekeys ignores the same press arriving on a second port and will not repeat a one-off action within about a seventh of a second. If it still happens, choose one port under Controls › Keyboard setup › Device (for the MPK mini IV, "MPK mini IV MIDI Port") instead of all devices.
 - **Keys do nothing in a show**: use the computer keyboard (→, ←, B, H, Esc). Unplugging and replugging the controller reconnects it by itself.
-- **A mapping does not fire in the editor**: on the Mapping tab, untick "Press a control to choose it".
+- **A mapping does not fire in the editor**: in Controls, untick "Press a control to choose it".
 - **A chord does not fire**: let go of every other key or pad (or untick "Only when no other key is held"), and press the keys closer together (or raise "Keys land within").
 - **Sound-reactive slides do nothing**: check sound input is on and the meter moves. If it says blocked, allow the microphone for Stagekeys in System Settings › Privacy & Security. macOS may ask again after the app is reinstalled.
 - **Sound-reactive slides are too twitchy or too dull**: change the sensitivity.

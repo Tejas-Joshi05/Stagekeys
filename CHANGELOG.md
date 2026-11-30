@@ -4,6 +4,17 @@ Stagekeys follows semantic versioning. Deck files carry their own `schemaVersion
 
 ## 0.7.0 (unreleased)
 
+### A clearer editor
+
+Everything is still here; it has moved to where you would look for it. See `docs/decisions/0009-editor-layout.md`.
+
+- **One question per tab on the right.** **Design**: what is on the slide (was Properties). **Controls**: what your hands do, with **What controls do** (was Mapping) and **Keyboard setup** (the MIDI device, keys picture, teaching your MPK mini, and the monitor). **Sound**: what the room hears: this slide's music, piano sound and sound input (were in Properties and MIDI & sound).
+- **A selected element has Look, Keys & sound, and Layout.** An animation's own settings, what drives it (which keys, a mapped key, settings that follow playing or sound) and where it sits are no longer one long scroll. Keys & sound shows how many settings follow playing or sound; "Follows …" in Look jumps there.
+- **An animation browser** replaces the dropdown: every animation under Artwork, Answers your playing, Explain and reveal, or Follows sound, with a search. Each animation now declares its heading, so new ones file themselves.
+- **The top bar is grouped**: the deck (title, save status, **File** with new, open, save, save as and the exports), undo and redo, what you can add, your rig (MIDI status, which opens Keyboard setup; piano; sound input; keys picture; help), and the show. The audience screen and talk length moved into the screen button beside Rehearse. On the smallest window everything fits on one row.
+- **A music lane under the slide**: next to Notes, **Music** lays the deck's songs out across the slides, from the slide that starts each one to the last it plays on, the way the stage plays them. It is where loops and tracks will go.
+- Riso blue now marks what the room hears (the lane, the ♪ on thumbnails). Animation setting headings are in sentence case.
+
 ### New animation: Sheet music
 
 - **What you play, written on a stave.** Every key lands as a note at the right-hand edge and drifts left, like a score being printed as it is played; a held key draws a line for as long as it is held. Treble, bass or both staves, in any of twelve major keys, with the key signature drawn and accidentals only where the key needs them (in F sharp major, an F key is written as E sharp).
