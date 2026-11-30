@@ -1,9 +1,18 @@
 import { Particle, ParticleContainer, Rectangle } from 'pixi.js';
+import { encode } from 'uqr';
 import { z } from 'zod';
-import { hexToNumber } from '../../shared/util';
+import { hexToNumber, isDarkColour } from '../../shared/util';
 import { PLANTS, plantImage, type PlantName } from '../art';
 import { defineAnimation, param } from '../define';
-import { hash, inkToGlyph, RAMP, RAMP_MAX, sharedGlyphAtlas, type GlyphAtlas } from '../glyphs';
+import {
+  hash,
+  inkToGlyph,
+  RAMP,
+  RAMP_MAX,
+  sharedGlyphAtlas,
+  SOLID,
+  type GlyphAtlas,
+} from '../glyphs';
 
 /*
  * The live ASCII plants from tejasjoshi.vercel.app, made playable.
@@ -21,11 +30,19 @@ import { hash, inkToGlyph, RAMP, RAMP_MAX, sharedGlyphAtlas, type GlyphAtlas } f
  *     website's centre-out ripple between plants;
  *   - held keys thicken the ink; pitch bend leans the plant; the mod wheel
  *     (bound to Wind by default) blows it about.
+ *
+ * With a link set, the plant can ripple into a QR code of it and back, the
+ * same way it changes plant. The QR code is a hidden extra "plant" (index QR)
+ * whose cells are solid squares, so a phone can scan it from the audience.
  */
 
-const CHARS = `${RAMP}v`;
+const CHARS = `${RAMP}v${SOLID}`;
 const BIRD_UP = RAMP.length; // 'v'
 const BIRD_FLAT = RAMP.indexOf('-');
+const QR_INK = RAMP.length + 1; // SOLID
+/** The plant index that stands for the QR code. */
+const QR = -1;
+const QR_PRESS = 'QR code and back';
 const SS = 2; // samples per cell edge
 const SAMPLE_DT = 1 / 30;
 const TRANS = 1.7; // seconds for the plant-to-plant ripple
@@ -41,9 +58,11 @@ const paramsSchema = z.object({
   plant: param.choice('Plant', PLANT_LABELS, 'tulip'),
   keyPress: param.choice(
     'A key press',
-    ['ripple', 'next plant', 'ripple and next plant', 'grow again'],
+    ['ripple', 'next plant', 'ripple and next plant', 'grow again', QR_PRESS],
     'ripple',
   ),
+  qrLink: param.text('Link (empty = no QR code)', ''),
+  qrAfter: param.number('Turn into the QR code after (s, 0 = only on a press)', 0, 0, 300, 1),
   inkColour: param.colour('Ink', '#4f4b2e'),
   misColour: param.colour('Second ink', '#d8a4af'),
   print: param.choice('Print as', ['riso on light', 'ink', 'glow on dark'], 'riso on light'),
@@ -104,6 +123,14 @@ interface Garden {
   printKey: string;
   /** The Plant setting last seen, to notice when it is changed in the editor. */
   plantParam: string;
+  /** The link encoded once in setup, or null when there is none or it cannot be encoded. */
+  qrMatrix: boolean[][] | null;
+  /** The QR code laid out on the grid (QR_INK or 0 per cell), or null when it does not fit. */
+  qrCells: Uint8Array | null;
+  qrKey: string;
+  /** The plant to return to when the QR code turns back. */
+  plantBeforeQr: number;
+  qrAutoDone: boolean;
 }
 
 const ease3 = (x: number): number => 1 - Math.pow(1 - x, 3);
@@ -111,6 +138,75 @@ const ease3 = (x: number): number => 1 - Math.pow(1 - x, 3);
 function plantIndex(name: string): number {
   const i = (PLANTS as readonly string[]).indexOf(name);
   return i < 0 ? 0 : i;
+}
+
+/** QR modules for a link, high error correction so passing ripples and the riso offset do not stop it scanning. */
+export function encodeLink(link: string): boolean[][] | null {
+  const text = link.trim();
+  if (!text) return null;
+  try {
+    return encode(text, { ecc: 'Q', border: 0 }).data;
+  } catch {
+    return null; // Too long for any QR version.
+  }
+}
+
+/** The smallest quiet zone (in modules) a QR code is laid out with. Setup makes sure this always fits. */
+export const QR_MIN_QUIET = 2;
+
+/**
+ * Lays QR modules onto the glyph grid, centred, each module a whole number of
+ * cells. Uses the standard 4-module quiet zone inside the plant's size if it
+ * fits, then the whole box, then a 2-module zone. Light ink (on a dark slide)
+ * inks the light modules and the quiet zone instead, so the code still reads
+ * dark on light, which every phone scans. Null when it does not fit at all.
+ */
+export function layoutQr(
+  matrix: readonly (readonly boolean[])[],
+  cols: number,
+  rows: number,
+  fit: number,
+  lightInk: boolean,
+): Uint8Array | null {
+  const size = matrix.length;
+  const room = Math.min(cols, rows);
+  const tries: readonly (readonly [number, number])[] = [
+    [4, fit],
+    [4, 1],
+    [QR_MIN_QUIET, 1],
+  ];
+  let quiet = 0;
+  let k = 0;
+  for (const [q, f] of tries) {
+    const each = Math.floor(Math.floor(room * f) / (size + 2 * q));
+    if (each >= 1) {
+      quiet = q;
+      k = each;
+      break;
+    }
+  }
+  if (!k || !size) return null;
+  const span = (size + 2 * quiet) * k;
+  const c0 = Math.floor((cols - span) / 2);
+  const r0 = Math.floor((rows - span) / 2);
+  const out = new Uint8Array(cols * rows);
+  for (let r = 0; r < span; r++) {
+    for (let c = 0; c < span; c++) {
+      const dark = matrix[Math.floor(r / k) - quiet]?.[Math.floor(c / k) - quiet] ?? false;
+      if (dark !== lightInk) out[(r0 + r) * cols + c0 + c] = QR_INK;
+    }
+  }
+  return out;
+}
+
+/** Keeps the QR layout in step with the ink (its polarity) and the plant size. */
+function refreshQr(s: Garden, p: Params): void {
+  if (!s.qrMatrix) return;
+  const light = !isDarkColour(p.inkColour);
+  const key = `${light}|${p.fit}`;
+  if (key === s.qrKey) return;
+  s.qrKey = key;
+  s.qrCells = layoutQr(s.qrMatrix, s.cols, s.rows, p.fit, light);
 }
 
 /** Draws plant `index` into the sampling canvas and writes a glyph index per cell into `out`. */
@@ -124,6 +220,11 @@ function sample(
   out: Uint8Array,
 ): void {
   out.fill(0);
+  if (index === QR) {
+    // Held still: no wind, lean or thicker ink, so it always scans.
+    if (s.qrCells) out.set(s.qrCells);
+    return;
+  }
   const g = s.off;
   const name = PLANTS[index];
   const im = name ? plantImage(name) : null;
@@ -168,13 +269,34 @@ function sample(
   }
 }
 
+function ready(s: Garden, index: number): boolean {
+  if (index === QR) return s.qrCells !== null;
+  const name = PLANTS[index];
+  return !!name && !!plantImage(name);
+}
+
 function switchTo(s: Garden, next: number, t: number): void {
-  const name = PLANTS[next];
-  if (next === s.plant || s.trans >= 0 || !name || !plantImage(name)) return;
+  if (next === s.plant || s.trans >= 0 || !ready(s, next)) return;
   s.prevPlant = s.plant;
   s.plant = next;
   s.trans = t;
   s.lastSwitch = t;
+}
+
+/** Plant to QR code, or QR code back to the plant it came from. */
+function toggleQr(s: Garden, t: number): void {
+  if (s.plant === QR) {
+    switchTo(s, s.plantBeforeQr, t);
+    return;
+  }
+  const from = s.plant;
+  switchTo(s, QR, t);
+  if (s.plant === QR) s.plantBeforeQr = from;
+}
+
+/** Whether this garden ends on its QR code: what thumbnails and the PDF export show. */
+function endsOnQr(p: Params): boolean {
+  return p.qrLink.trim() !== '' && (p.keyPress === QR_PRESS || p.qrAfter > 0);
 }
 
 function applyPrint(s: Garden, p: Params): void {
@@ -342,14 +464,15 @@ export const asciiGarden = defineAnimation({
     { title: 'Ink', params: ['print', 'inkColour', 'misColour'] },
     { title: 'Movement', params: ['wind', 'sway'] },
     { title: 'When you press a key', params: ['keyPress', 'rippleSize'] },
+    { title: 'QR code', params: ['qrLink', 'qrAfter'] },
   ],
   description:
-    'The live ASCII plants from tejasjoshi.vercel.app. Keys send ripples through the glyphs, a mapped trigger grows the next plant, held keys thicken the ink, pitch bend leans it and the mod wheel blows it about.',
+    'The live ASCII plants from tejasjoshi.vercel.app. Keys send ripples through the glyphs, a mapped trigger grows the next plant, held keys thicken the ink, pitch bend leans it and the mod wheel blows it about. Give it a link and the plant can ripple into a QR code of it.',
   inputs: ['trigger', 'velocity', 'heldNotes', 'pitchBend', 'cc'],
   defaultSize: { width: 1000, height: 900 },
   params: paramsSchema,
-  // Only the grid needs rebuilding; everything else, the plant included, changes live.
-  rebuildOn: ['cellSize'],
+  // Only the grid needs rebuilding (a link may need smaller cells to fit); everything else changes live.
+  rebuildOn: ['cellSize', 'qrLink'],
   // The website prints olive ink on cream paper; on a dark slide, cream ink glows instead.
   paramsFor: ({ dark }) =>
     dark ? { inkColour: '#efe6d8', misColour: '#d8a4af', print: 'glow on dark' as const } : {},
@@ -359,6 +482,10 @@ export const asciiGarden = defineAnimation({
     const W = ctx.width;
     const H = ctx.height;
     let cell = p.cellSize;
+    const qrMatrix = encodeLink(p.qrLink);
+    // A long link needs more cells than the glyph size allows: shrink them so the code always fits.
+    if (qrMatrix)
+      cell = Math.min(cell, Math.min(W, H) / (qrMatrix.length + 2 * QR_MIN_QUIET + 0.01));
     while ((W / cell) * (H / cell) > MAX_CELLS) cell *= 1.15;
     const cols = Math.max(1, Math.floor(W / cell));
     const rows = Math.max(1, Math.floor(H / cell));
@@ -391,6 +518,11 @@ export const asciiGarden = defineAnimation({
       nextFlock: 0,
       printKey: '',
       plantParam: p.plant,
+      qrMatrix,
+      qrCells: null,
+      qrKey: '',
+      plantBeforeQr: plantIndex(p.plant),
+      qrAutoDone: false,
     };
 
     // Shared and kept for the app's lifetime; see sharedGlyphAtlas.
@@ -462,16 +594,21 @@ export const asciiGarden = defineAnimation({
     const p = inputs.params;
     const t = frame.time;
     applyPrint(s, p);
+    refreshQr(s, p);
 
     if (s.enterT === -1) {
       const name = PLANTS[s.plant];
       if (name && plantImage(name)) s.enterT = t;
     }
 
-    const advance = (): void => switchTo(s, (s.plant + 1) % PLANTS.length, t);
+    const advance = (): void => {
+      const from = s.plant === QR ? s.plantBeforeQr : s.plant;
+      switchTo(s, (from + 1) % PLANTS.length, t);
+    };
     for (const trigger of inputs.triggers) {
       if (trigger.note === null) {
-        advance();
+        if (p.keyPress === QR_PRESS) toggleQr(s, t);
+        else advance();
         continue;
       }
       const note = trigger.note;
@@ -490,10 +627,15 @@ export const asciiGarden = defineAnimation({
       else if (p.keyPress === 'ripple and next plant') {
         ripple();
         advance();
-      } else if (s.enterT === -2 && s.trans < 0) s.enterT = t;
+      } else if (p.keyPress === QR_PRESS) toggleQr(s, t);
+      else if (s.enterT === -2 && s.trans < 0) s.enterT = t;
     }
-    if (p.autoChange > 0 && s.enterT === -2 && s.trans < 0 && t - s.lastSwitch > p.autoChange)
-      advance();
+    const settled = s.enterT === -2 && s.trans < 0;
+    if (p.qrAfter > 0 && !s.qrAutoDone && settled && t - s.lastSwitch > p.qrAfter) {
+      s.qrAutoDone = true;
+      if (s.plant !== QR) toggleQr(s, t);
+    }
+    if (p.autoChange > 0 && settled && s.plant !== QR && t - s.lastSwitch > p.autoChange) advance();
 
     const reach = Math.hypot(s.W, s.H);
     s.ripples = s.ripples.filter(
@@ -518,7 +660,8 @@ export const asciiGarden = defineAnimation({
       if (s.trans >= 0) sample(s, s.prevPlant, t, p, boost, inputs.pitchBend, s.prev);
       draw(s, t);
     }
-    birds(s, t, p.birds);
+    // No birds across the code while it is up.
+    birds(s, t, p.birds && s.plant !== QR);
   },
 
   teardown() {
@@ -532,6 +675,8 @@ export const asciiGarden = defineAnimation({
     s.ripples = [];
     s.flock = null;
     applyPrint(s, p);
+    refreshQr(s, p);
+    if (endsOnQr(p) && s.qrCells) s.plant = QR;
     sample(s, s.plant, 0, p, 0, 0, s.cur);
     draw(s, 0);
     for (const b of s.birdParticles) b.alpha = 0;

@@ -7,6 +7,12 @@ export const RAMP_MAX = RAMP.length - 1;
 /** The font size glyphs are drawn at inside the atlas. Particles scale from this. */
 export const ATLAS_FONT_PX = 48;
 
+/**
+ * Drawn as a filled square exactly one cell wide rather than from the font, so
+ * neighbouring cells join into solid blocks (QR codes need that to scan).
+ */
+export const SOLID = '\u2588';
+
 export interface GlyphAtlas {
   /** The whole sheet. Every glyph texture shares its source, which a ParticleContainer requires. */
   sheet: Texture;
@@ -38,7 +44,12 @@ export function createGlyphAtlas(
   g.textBaseline = 'middle';
   g.font = `${weight} ${ATLAS_FONT_PX}px "${fontFamily}", "JetBrains Mono Variable", monospace`;
   [...chars].forEach((ch, i) => {
-    g.fillText(ch, (i % perRow) * slot + slot / 2, Math.floor(i / perRow) * slot + slot / 2);
+    const cx = (i % perRow) * slot + slot / 2;
+    const cy = Math.floor(i / perRow) * slot + slot / 2;
+    if (ch === SOLID) {
+      const half = ATLAS_FONT_PX / 2;
+      g.fillRect(cx - half, cy - half, ATLAS_FONT_PX, ATLAS_FONT_PX);
+    } else g.fillText(ch, cx, cy);
   });
 
   const sheet = Texture.from(canvas);

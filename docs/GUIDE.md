@@ -81,7 +81,7 @@ Add one from **Add animation**; the menu says in a few words what each does. Sel
 
 | Animation       | What it does                                                                                                                                                                                                                                                                                                              |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ASCII garden    | Plants drawn in characters. Keys send ripples through them, held keys thicken the ink, pitch bend leans them, the mod wheel blows them about. A mapped trigger grows the next plant.                                                                                                                                      |
+| ASCII garden    | Plants drawn in characters. Keys send ripples through them, held keys thicken the ink, pitch bend leans them, the mod wheel blows them about. A mapped trigger grows the next plant. Give it a link and it can ripple into a QR code (see below).                                                                         |
 | ASCII vignette  | A frame of characters around the slide, in a shape you choose (oval, circle, box, diamond, hexagon, triangle, star, heart, letterbox, curtains, corners). Sound moves the frame; keys leave their own marks.                                                                                                              |
 | Pressed flowers | Riso pressed flowers bloom where you play. Harder hits bloom bigger.                                                                                                                                                                                                                                                      |
 | Bloom           | A shape blooms outward on each note.                                                                                                                                                                                                                                                                                      |
@@ -112,6 +112,17 @@ Under **MIDI and sound bindings**, **Add binding** ties one of the animation's s
 - Sound: loudness, bass, middle, treble, or beats.
 
 Each binding has a range and a response curve. Example: bind **Sound: loudness** to Bloom's size and the shape swells as you speak.
+
+### The ASCII garden's QR code
+
+The garden can turn into a QR code, so the audience can scan your website on the last slide.
+
+1. Under **QR code › Link**, type the address (`https://...`). Empty means no QR code.
+2. Choose when it appears:
+   - **When you press a key › A key press: QR code and back**. A press ripples the plant into the code, the next press ripples it back. A mapped trigger and the **Test** button do the same.
+   - **Turn into the QR code after** a number of seconds, counted from when the plant has grown. It happens once per visit to the slide.
+
+The code is drawn in solid squares and held still (no wind, lean or birds), so phones read it. It always reads dark on light, which every phone scans: with light ink on a dark slide, the light squares and the border around the code are inked instead. A long link needs more squares, so the garden may use smaller characters to fit it. Thumbnails and the PDF export show the code when it is how the slide ends. Try it with your phone from the back of the room before the show.
 
 ### The ASCII vignette in detail
 

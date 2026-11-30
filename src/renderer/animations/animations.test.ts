@@ -16,6 +16,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { MidiInputState, type MidiMessage } from '../midi';
 import { audioInput } from '../audio';
+import { encodeLink, layoutQr, QR_MIN_QUIET } from './builtin/asciiGarden';
 import { rimPoint, shapeDistance, VIGNETTE_SHAPES } from './builtin/asciiVignette';
 import { burstOrigin } from './builtin/glyphBurst';
 import { asciiBar, readoutLines } from './builtin/midiReadout';
@@ -423,6 +424,71 @@ describe('sound input in animations', () => {
       audioInput.configure({ enabled: false, sensitivity: 0.5, deviceId: '' });
     }
     instance.destroy();
+  });
+});
+
+describe('ASCII garden QR code', () => {
+  const link = 'https://tejasjoshi.vercel.app';
+  const matrix = encodeLink(link);
+  if (!matrix) throw new Error('link did not encode');
+  const size = matrix.length;
+
+  /** Reads the layout back as "which cells are inked", one string per row. */
+  const inked = (cells: Uint8Array, cols: number): string[] => {
+    const rows: string[] = [];
+    for (let i = 0; i < cells.length; i += cols)
+      rows.push([...cells.subarray(i, i + cols)].map((v) => (v ? '#' : ' ')).join(''));
+    return rows;
+  };
+
+  it('encodes a link, and nothing for an empty one', () => {
+    expect(size).toBe(29); // version 3 at error correction Q
+    expect(encodeLink('   ')).toBeNull();
+    expect(encodeLink('x'.repeat(5000))).toBeNull();
+  });
+
+  it('lays each module onto whole cells, centred, with a 4-module quiet zone', () => {
+    const cols = 90;
+    const rows = 80;
+    const cells = layoutQr(matrix, cols, rows, 1, false);
+    if (!cells) throw new Error('did not fit');
+    const k = Math.floor(rows / (size + 8)); // 2 cells per module
+    expect(k).toBe(2);
+    const span = (size + 8) * k;
+    const c0 = Math.floor((cols - span) / 2);
+    const r0 = Math.floor((rows - span) / 2);
+    const grid = inked(cells, cols);
+    for (let mr = 0; mr < size; mr++) {
+      for (let mc = 0; mc < size; mc++) {
+        const want = matrix[mr]?.[mc] ? '#' : ' ';
+        for (let dy = 0; dy < k; dy++)
+          for (let dx = 0; dx < k; dx++)
+            expect(grid[r0 + (mr + 4) * k + dy]?.[c0 + (mc + 4) * k + dx]).toBe(want);
+      }
+    }
+    // Only the dark modules are inked: nothing in the quiet zone.
+    expect(grid[r0 + 4 * k - 1]?.trim()).toBe('');
+    expect(cells.reduce((n, v) => n + (v ? 1 : 0), 0)).toBe(
+      matrix.flat().filter(Boolean).length * k * k,
+    );
+  });
+
+  it('inks the light modules and the quiet zone for light ink on a dark slide', () => {
+    const dark = layoutQr(matrix, 37, 37, 1, false);
+    const light = layoutQr(matrix, 37, 37, 1, true);
+    if (!dark || !light) throw new Error('did not fit');
+    for (let i = 0; i < dark.length; i++) expect(Boolean(light[i])).toBe(!dark[i]);
+    expect(light[0]).toBeTruthy(); // the corner is quiet zone
+  });
+
+  it('gives up the plant size, then quiet zone, before not fitting at all', () => {
+    // 0.5 of 40 cells is too small, but the whole box takes the 4-module zone.
+    const full = layoutQr(matrix, 40, 40, 0.5, true);
+    expect(full && inked(full, 40)[1]?.slice(1, 38)).toBe('#'.repeat(37));
+    // 33 cells only fit the smallest quiet zone, which setup always leaves room for.
+    const tight = layoutQr(matrix, size + 2 * QR_MIN_QUIET, size + 2 * QR_MIN_QUIET, 1, true);
+    expect(tight?.every((v, i) => (i < size + 4 ? v > 0 : true))).toBe(true);
+    expect(layoutQr(matrix, size + 3, 100, 1, false)).toBeNull();
   });
 });
 

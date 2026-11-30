@@ -17,7 +17,7 @@ Stagekeys is a slide editor and live presenter driven by a MIDI keyboard. It is 
 
 Electron, Vite (via `electron-vite`), React, TypeScript strict, Zustand + Immer, zod, PixiJS v8, Vitest, Playwright, ESLint + Prettier, pnpm, `electron-builder` for packaging. Versions are the latest stable at scaffold time and pinned by the lockfile.
 
-One extra dependency: `pdf-lib` for PDF export. Logging and ids are small in-house modules (`src/main/log.ts`, `shared/util.ts`), so there is less third-party code in the show path.
+Two extra dependencies: `pdf-lib` for PDF export, and `uqr` (tiny, no dependencies of its own) to encode the ASCII garden's QR code; see `docs/decisions/0008-qr-codes.md`. Logging and ids are small in-house modules (`src/main/log.ts`, `shared/util.ts`), so there is less third-party code in the show path.
 
 ## Processes and windows
 

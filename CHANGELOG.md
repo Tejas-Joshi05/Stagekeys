@@ -10,6 +10,12 @@ Stagekeys follows semantic versioning. Deck files carry their own `schemaVersion
 - **A set of notes.** Type a phrase (`F#4 G#4 A#4 B4 C#5`) and it waits on the stave; each note fills in when you play it, in any octave, or on any key if you prefer. Letter names can sit under the notes, and the presenter view counts them.
 - The clef signs come from a system font (Apple Symbols on macOS). Not checked on Windows.
 
+### ASCII garden: a QR code
+
+- **The plant can ripple into a QR code** of a link you type, with the same ripple as a plant change, so the last slide can hand the audience your website. A key press (choose "QR code and back") turns it into the code and back again, or it can turn by itself a few seconds after the plant has grown.
+- Drawn in solid squares, held still and always dark on light, with high error correction, so phones scan it from the room. On dark slides the light squares are inked instead. Thumbnails and the PDF export show the code when the slide ends on it.
+- New dependency: `uqr`, a small QR encoder.
+
 ### Step sequence
 
 - **Notes that reveal the steps**: give a Step sequence a list of notes and each step waits for its own note instead of any key, so a diagram can be walked up a scale. Empty means any key, as before.
