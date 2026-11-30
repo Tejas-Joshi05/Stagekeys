@@ -1,5 +1,5 @@
 import { _electron as electron, expect, test } from '@playwright/test';
-import { addAnimation } from './helpers';
+import { addAnimation, chooseLayout } from './helpers';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -68,6 +68,8 @@ test('a slide plays its music on stage, M pauses it and leaving fades it', async
   const win = await app.firstWindow();
   await win.getByTestId('new-deck').click();
   await expect(win.getByTestId('editor')).toBeVisible();
+  // This file tests the classic layout; studio.spec.ts tests the studio.
+  await chooseLayout(win, 'classic');
   await addAnimation(win, 'sound-spectrum');
   await win.keyboard.press('Escape');
 

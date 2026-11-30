@@ -56,7 +56,7 @@ function ControlsTab({ virtualKeyboard }: { virtualKeyboard: boolean }) {
 export function Editor({ virtualKeyboard }: { virtualKeyboard: boolean }) {
   const tab = useEditorUi((s) => s.rightTab);
   return (
-    <div className="editor" data-testid="editor">
+    <div className="editor" data-testid="editor" data-layout="classic">
       <PanelBoundary name="Toolbar">
         <Toolbar />
       </PanelBoundary>

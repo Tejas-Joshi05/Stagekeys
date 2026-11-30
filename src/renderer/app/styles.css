@@ -1844,7 +1844,16 @@ button.tool.add-animation {
 }
 @media (max-width: 1320px) {
   .deck-title {
-    width: 128px !important;
+    width: 104px !important;
+  }
+  .toolbar .tool-group {
+    padding: 0 2px;
+  }
+  button.tool {
+    padding: 5px 5px;
+  }
+  .ws-switch button {
+    padding: 6px 10px;
   }
   /* Icons alone; the tooltips name them. Animation keeps its word: it opens a list. */
   button.tool.labelled:not(.add-animation) {
@@ -2452,4 +2461,484 @@ button.tool.add-animation {
 }
 .lane-hint {
   margin-top: 6px;
+}
+
+/* ── Choices drawn in full (the studio layout) ───────────────────────────── */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.chips button {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--well);
+  border-color: var(--rule-strong);
+  color: var(--cream-soft);
+}
+.chips button:hover:not(:disabled) {
+  color: var(--cream);
+}
+.chips button.on {
+  background: rgba(216, 164, 175, 0.16);
+  border-color: var(--rose);
+  color: var(--cream);
+}
+.choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.choice-list button {
+  position: relative;
+  padding: 6px 10px 6px 27px;
+  text-align: left;
+  white-space: normal;
+  background: var(--well);
+  border-color: var(--rule);
+  color: var(--cream-soft);
+}
+.choice-list button::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -5px;
+  border-radius: 50%;
+  border: 1px solid var(--cream-faint);
+}
+.choice-list button.on {
+  border-color: var(--rose);
+  color: var(--cream);
+}
+.choice-list button.on::before {
+  background: var(--rose);
+  border-color: var(--rose);
+}
+
+/* The classic panel ignores the wide mapping layout's two halves. */
+.panel-scroll > .map-side,
+.panel-scroll > .map-detail {
+  display: contents;
+}
+
+/* ── Studio layout ───────────────────────────────────────────────────────── */
+.studio {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.toolbar.studio-bar {
+  column-gap: 12px;
+}
+/* Equal sides keep the workspace switch centred; a side never shrinks below what it holds. */
+.bar-side {
+  flex: 1 1 0;
+  min-width: max-content;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.bar-side.end {
+  justify-content: flex-end;
+}
+.studio-bar .tool-group.deck {
+  min-width: 0;
+}
+/* The three workspaces: the one you are in carries the rose plate, like anything chosen. */
+.ws-switch {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--well);
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+}
+.ws-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 16px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cream-soft);
+  font-weight: 550;
+}
+.ws-switch button:hover:not(:disabled) {
+  background: var(--sheet-2);
+  border-color: transparent;
+  color: var(--cream);
+}
+.ws-switch button.on {
+  background: var(--sheet-3);
+  border-color: var(--rule-strong);
+  color: var(--cream);
+  box-shadow: 2px 2px 0 var(--rose-deep);
+}
+.studio-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.studio-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Design: the slide on top, then what is selected, then the desk. */
+.design-ws {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.stage-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 10px;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--rule);
+  flex: none;
+}
+.stage {
+  flex: 1;
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+}
+.desk-handle {
+  position: relative;
+  flex: none;
+  height: 8px;
+  cursor: row-resize;
+  background: var(--sheet);
+  border-top: 1px solid var(--rule);
+  touch-action: none;
+}
+.desk-handle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 40px;
+  height: 3px;
+  margin-left: -20px;
+  border-radius: 2px;
+  background: var(--rule-strong);
+}
+.desk-handle:hover::after {
+  background: var(--rose);
+}
+.selection-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 46px;
+  padding: 6px 14px 8px;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--rule);
+}
+.selection-bar .hint {
+  margin: 0;
+}
+.sel-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.sel-title {
+  font-size: 15px;
+  font-weight: 650;
+  white-space: nowrap;
+  text-shadow: 1.5px 1.5px 0 var(--rose-deep);
+}
+/* The name is the title: it reads as one until you click into it. */
+.sel-name input.sel-title {
+  width: 170px;
+  padding: 3px 6px;
+  margin-left: -6px;
+  background: transparent;
+  border-color: transparent;
+}
+.sel-name input.sel-title:hover {
+  border-color: var(--rule-strong);
+}
+.sel-name input.sel-title:focus {
+  background: var(--well);
+  text-shadow: none;
+}
+.sel-group {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding-left: 8px;
+  border-left: 1px solid var(--rule);
+}
+.sel-numbers {
+  gap: 8px;
+}
+.sel-numbers .field {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+}
+.sel-numbers .field > span {
+  font-size: 11px;
+}
+.sel-numbers input[type='number'] {
+  width: 58px;
+}
+.sel-group button.tool.danger {
+  color: var(--danger);
+}
+
+/* The desk: cards side by side, filling columns, so long lists do not scroll far. */
+.desk {
+  flex: none;
+  min-height: 0;
+  background: var(--ground);
+}
+.desk-wrap {
+  position: relative;
+  height: 100%;
+}
+.desk-more {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 30px;
+  height: 56px;
+  margin-top: -28px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  border-radius: 8px;
+  background: var(--sheet-3);
+  border-color: var(--rule-strong);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+.desk-more.right {
+  right: 6px;
+}
+.desk-more.left {
+  left: 6px;
+}
+.desk-flow {
+  height: 100%;
+  column-width: 272px;
+  column-gap: 12px;
+  column-fill: auto;
+  padding: 12px 14px;
+  overflow: auto;
+  /* Cards measure themselves against the desk, so none is ever split across two columns. */
+  container-type: size;
+}
+.desk-flow > .section,
+.desk-flow > .param-group {
+  /* A card taller than the desk scrolls inside itself instead of breaking in two. */
+  max-height: calc(100cqh - 24px);
+  overflow-y: auto;
+  container-type: inline-size;
+}
+/* A wide card puts two settings side by side, so it stays short. */
+@container (min-width: 470px) {
+  .desk-flow .grid2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.desk-flow > .section,
+.desk-flow > .param-group,
+.desk-grid > .section {
+  break-inside: avoid;
+  margin: 0 0 12px;
+  padding: 11px 14px 10px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+.desk-flow > .section:last-child,
+.desk-grid > .section:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.desk-flow > .param-group + .param-group {
+  margin-top: 0;
+}
+.desk-flow > .param-group h4 {
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.desk-flow > .param-group h4::after {
+  display: none;
+}
+.desk-flow .grid2 {
+  grid-template-columns: 1fr;
+  gap: 7px;
+}
+.desk-flow .section > header {
+  margin-bottom: 4px;
+}
+.desk-grid {
+  height: 100%;
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px;
+  overflow: auto;
+}
+.slide-desk {
+  grid-template-columns: minmax(280px, 2fr) minmax(220px, 1fr) minmax(240px, 1.2fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+/* Notes on the left; the slide's name and its song stacked in the middle; layers on the right. */
+.slide-desk > :nth-child(1) {
+  grid-column: 1;
+  grid-row: 1 / 3;
+}
+.slide-desk > :nth-child(2) {
+  grid-column: 2;
+  grid-row: 1;
+}
+.slide-desk > :nth-child(3) {
+  grid-column: 2;
+  grid-row: 2;
+}
+.slide-desk > :nth-child(4) {
+  grid-column: 3;
+  grid-row: 1 / 3;
+}
+.desk-grid > .section {
+  margin: 0;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.slide-desk .notes-panel {
+  flex: 1;
+  padding: 0;
+}
+.slide-desk .notes-panel textarea {
+  background-color: var(--well);
+  border-color: var(--rule);
+}
+
+/* Controls: the controller large on the left, its editor beside it. */
+.controls-ws,
+.sound-ws {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ws-subtabs {
+  padding: 0 20px;
+  background: var(--sheet);
+}
+.mapping-wide {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(340px, 1fr);
+}
+.mapping-wide > .map-side,
+.mapping-wide > .map-detail {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 22px 32px;
+}
+.mapping-wide > .map-side .segmented {
+  max-width: 420px;
+}
+.mapping-wide > .map-detail {
+  background: var(--sheet);
+  border-left: 1px solid var(--rule);
+}
+.controls-ws > .desk-flow,
+.sound-ws > .desk-flow {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  padding: 16px 20px;
+}
+
+/* Sound: the songs across the slides, large, then music, piano and input. */
+.lane-stage {
+  flex: none;
+  max-height: 46%;
+  overflow: auto;
+  padding: 14px 20px 6px;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--rule);
+}
+.lane-stage h2 {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.music-lane.large {
+  --lane-label: 64px;
+  padding: 0;
+  overflow: visible;
+}
+.music-lane.large .lane-grid {
+  grid-template-rows: auto 48px;
+  row-gap: 6px;
+  justify-content: start;
+}
+.music-lane.large .lane-slide {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+}
+.lane-thumb {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+.lane-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lane-slide.current .lane-thumb {
+  border-color: var(--rose);
+  box-shadow: 2px 2px 0 var(--rose-deep);
+}
+.music-lane.large .lane-bar {
+  margin: 5px 3px;
+}
+
+/* The animation browser opens wider in the studio: a grid of cards per heading. */
+.studio .anim-popover {
+  width: min(780px, 70vw);
+}
+.studio .anim-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 4px;
+}
+.studio .anim-group h4 {
+  grid-column: 1 / -1;
+  padding-left: 4px;
+}
+.studio .anim-option {
+  align-content: start;
+  min-height: 62px;
+  border: 1px solid var(--rule);
+  background: var(--sheet-2);
 }

@@ -158,10 +158,17 @@ function KeysPictureSetup() {
 }
 
 /** The keyboard itself: device, the keys picture, controller setup, the live monitor, and a dev keyboard. */
-export function KeyboardPanel({ virtualKeyboard }: { virtualKeyboard: boolean }) {
+export function KeyboardPanel({
+  virtualKeyboard,
+  desk = false,
+}: {
+  virtualKeyboard: boolean;
+  /** Lay the sections out as cards side by side (the studio layout). */
+  desk?: boolean;
+}) {
   const zones = useDeckStore((s) => s.deck?.zones);
   return (
-    <div className="panel-scroll" data-testid="keyboard-panel">
+    <div className={desk ? 'desk-flow' : 'panel-scroll'} data-testid="keyboard-panel">
       <Section title="Device">
         <DevicePicker />
       </Section>

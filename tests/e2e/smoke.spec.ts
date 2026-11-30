@@ -5,7 +5,7 @@ import {
   type ElectronApplication,
   type Page,
 } from '@playwright/test';
-import { saveFromMenu } from './helpers';
+import { chooseLayout, saveFromMenu } from './helpers';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -57,6 +57,8 @@ test('create, save, reopen, present with mock MIDI, exit', async () => {
   let { app, win } = await launch();
   await win.getByTestId('new-deck').click();
   await expect(win.getByTestId('editor')).toBeVisible();
+  // This file tests the classic layout; studio.spec.ts tests the studio.
+  await chooseLayout(win, 'classic');
   await expect(win.getByTestId('slide-canvas')).toBeVisible();
 
   await win.getByTestId('add-slide').click();

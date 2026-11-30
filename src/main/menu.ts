@@ -77,7 +77,12 @@ export function buildMenu(): void {
     },
     {
       label: 'View',
-      submenu: [{ role: 'toggleDevTools' }, { role: 'togglefullscreen' }],
+      submenu: [
+        action('Switch Editor Layout (Studio or Classic)', 'view.toggleLayout'),
+        { type: 'separator' },
+        { role: 'toggleDevTools' },
+        { role: 'togglefullscreen' },
+      ],
     },
     { role: 'windowMenu' },
     {

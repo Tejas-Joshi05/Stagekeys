@@ -23,6 +23,8 @@ import {
   type Listen,
   type Slide,
   type SlideElement,
+  type ShapeElement,
+  type TextElement,
 } from '../deck';
 import { learnSession, type Zone } from '../mapping';
 import { BUNDLED_FONTS, isBundledFont, listSystemFonts } from '../render';
@@ -33,7 +35,7 @@ import { showMappings, useEditorUi, type ElementView } from './uiStore';
 
 const NO_ZONES: readonly Zone[] = [];
 
-const TYPE_LABEL: Record<SlideElement['type'], string> = {
+export const TYPE_LABEL: Record<SlideElement['type'], string> = {
   text: 'Text',
   shape: 'Shape',
   image: 'Image',
@@ -54,7 +56,7 @@ function useSystemFonts(): string[] {
   return fonts;
 }
 
-function FontField({
+export function FontField({
   label,
   value,
   onChange,
@@ -125,7 +127,7 @@ function SlideMusicLine({ slide }: { slide: Slide }) {
   );
 }
 
-function SlideProps() {
+export function SlideProps() {
   const slide = useDeckStore((s) => getCurrentSlide(s));
   const selection = useDeckStore((s) => s.selection);
   if (!slide) return null;
@@ -299,7 +301,7 @@ const CURVE_OPTIONS: { value: Binding['curve']; label: string }[] = [
   { value: 'logarithmic', label: 'Logarithmic' },
 ];
 
-function AnimationProps({ el, view }: { el: AnimationElement; view: 'look' | 'play' }) {
+export function AnimationProps({ el, view }: { el: AnimationElement; view: 'look' | 'play' }) {
   const zones = useDeckStore((s) => s.deck?.zones) ?? NO_ZONES;
   const slideId = useDeckStore((s) => s.currentSlideId);
   const def = getAnimation(el.animationId);
@@ -566,7 +568,114 @@ function AnimationProps({ el, view }: { el: AnimationElement; view: 'look' | 'pl
 
 // ── Element(s) ──────────────────────────────────────────────────────────────
 
-const ALIGN: { mode: AlignMode; label: string }[] = [
+/** Changes every selected element; `field` keeps a run of edits to one field as one undo step. */
+export type EditElements = (change: (el: SlideElement) => void, field: string) => void;
+
+export function TextLook({ el, edit }: { el: TextElement; edit: EditElements }) {
+  return (
+    <Section title="Text">
+      <TextField
+        label="Content"
+        multiline
+        value={el.text}
+        onChange={(v) => edit((el) => el.type === 'text' && void (el.text = v), 'text')}
+      />
+      <FontField
+        label="Font"
+        value={el.fontFamily}
+        onChange={(v) => edit((el) => el.type === 'text' && void (el.fontFamily = v), 'font')}
+      />
+      <div className="grid2">
+        <NumField
+          label="Size"
+          value={el.fontSize}
+          min={1}
+          max={1000}
+          onChange={(v) => edit((el) => el.type === 'text' && void (el.fontSize = v), 'size')}
+        />
+        <SelectField
+          label="Weight"
+          value={String(el.fontWeight)}
+          options={[
+            { value: '300', label: 'Light' },
+            { value: '400', label: 'Regular' },
+            { value: '500', label: 'Medium' },
+            { value: '600', label: 'Semibold' },
+            { value: '700', label: 'Bold' },
+            { value: '800', label: 'Extra bold' },
+          ]}
+          onChange={(v) =>
+            edit((el) => el.type === 'text' && void (el.fontWeight = Number(v)), 'weight')
+          }
+        />
+        <ColourField
+          label="Colour"
+          value={el.color}
+          onChange={(v) => edit((el) => el.type === 'text' && void (el.color = v), 'colour')}
+        />
+        <SelectField
+          label="Align"
+          value={el.align}
+          options={[
+            { value: 'left', label: 'Left' },
+            { value: 'center', label: 'Centre' },
+            { value: 'right', label: 'Right' },
+          ]}
+          onChange={(v) => edit((el) => el.type === 'text' && void (el.align = v), 'align')}
+        />
+        <NumField
+          label="Line height"
+          value={el.lineHeight}
+          min={0.5}
+          max={4}
+          step={0.05}
+          onChange={(v) => edit((el) => el.type === 'text' && void (el.lineHeight = v), 'lh')}
+        />
+      </div>
+    </Section>
+  );
+}
+
+export function ShapeLook({ el, edit }: { el: ShapeElement; edit: EditElements }) {
+  return (
+    <Section title="Shape">
+      <div className="grid2">
+        {el.shape !== 'line' && (
+          <ColourField
+            label="Fill"
+            value={el.fill}
+            onChange={(v) => edit((el) => el.type === 'shape' && void (el.fill = v), 'fill')}
+          />
+        )}
+        <ColourField
+          label={el.shape === 'line' ? 'Colour' : 'Outline'}
+          value={el.stroke}
+          onChange={(v) => edit((el) => el.type === 'shape' && void (el.stroke = v), 'stroke')}
+        />
+        <NumField
+          label={el.shape === 'line' ? 'Thickness' : 'Outline width'}
+          value={el.strokeWidth}
+          min={0}
+          max={200}
+          onChange={(v) => edit((el) => el.type === 'shape' && void (el.strokeWidth = v), 'sw')}
+        />
+        {el.shape === 'rect' && (
+          <NumField
+            label="Corner radius"
+            value={el.cornerRadius}
+            min={0}
+            max={1000}
+            onChange={(v) =>
+              edit((el) => el.type === 'shape' && void (el.cornerRadius = v), 'radius')
+            }
+          />
+        )}
+      </div>
+    </Section>
+  );
+}
+
+export const ALIGN: { mode: AlignMode; label: string }[] = [
   { mode: 'left', label: 'Left' },
   { mode: 'centre', label: 'Centre' },
   { mode: 'right', label: 'Right' },
@@ -601,7 +710,7 @@ function ElementProps({ elements }: { elements: SlideElement[] }) {
   const ids = elements.map((e) => e.id);
   const single = elements.length === 1 ? first : null;
   const idKey = ids.join(',');
-  const edit = (change: (el: SlideElement) => void, field: string) =>
+  const edit: EditElements = (change, field) =>
     updateElements(ids, change, { label: 'Edit', coalesceKey: `prop:${field}:${idKey}` });
 
   const align = (mode: AlignMode) => {
@@ -671,105 +780,9 @@ function ElementProps({ elements }: { elements: SlideElement[] }) {
         </div>
       )}
 
-      {view === 'look' && single?.type === 'text' && (
-        <Section title="Text">
-          <TextField
-            label="Content"
-            multiline
-            value={single.text}
-            onChange={(v) => edit((el) => el.type === 'text' && void (el.text = v), 'text')}
-          />
-          <FontField
-            label="Font"
-            value={single.fontFamily}
-            onChange={(v) => edit((el) => el.type === 'text' && void (el.fontFamily = v), 'font')}
-          />
-          <div className="grid2">
-            <NumField
-              label="Size"
-              value={single.fontSize}
-              min={1}
-              max={1000}
-              onChange={(v) => edit((el) => el.type === 'text' && void (el.fontSize = v), 'size')}
-            />
-            <SelectField
-              label="Weight"
-              value={String(single.fontWeight)}
-              options={[
-                { value: '300', label: 'Light' },
-                { value: '400', label: 'Regular' },
-                { value: '500', label: 'Medium' },
-                { value: '600', label: 'Semibold' },
-                { value: '700', label: 'Bold' },
-                { value: '800', label: 'Extra bold' },
-              ]}
-              onChange={(v) =>
-                edit((el) => el.type === 'text' && void (el.fontWeight = Number(v)), 'weight')
-              }
-            />
-            <ColourField
-              label="Colour"
-              value={single.color}
-              onChange={(v) => edit((el) => el.type === 'text' && void (el.color = v), 'colour')}
-            />
-            <SelectField
-              label="Align"
-              value={single.align}
-              options={[
-                { value: 'left', label: 'Left' },
-                { value: 'center', label: 'Centre' },
-                { value: 'right', label: 'Right' },
-              ]}
-              onChange={(v) => edit((el) => el.type === 'text' && void (el.align = v), 'align')}
-            />
-            <NumField
-              label="Line height"
-              value={single.lineHeight}
-              min={0.5}
-              max={4}
-              step={0.05}
-              onChange={(v) => edit((el) => el.type === 'text' && void (el.lineHeight = v), 'lh')}
-            />
-          </div>
-        </Section>
-      )}
+      {view === 'look' && single?.type === 'text' && <TextLook el={single} edit={edit} />}
 
-      {view === 'look' && single?.type === 'shape' && (
-        <Section title="Shape">
-          <div className="grid2">
-            {single.shape !== 'line' && (
-              <ColourField
-                label="Fill"
-                value={single.fill}
-                onChange={(v) => edit((el) => el.type === 'shape' && void (el.fill = v), 'fill')}
-              />
-            )}
-            <ColourField
-              label={single.shape === 'line' ? 'Colour' : 'Outline'}
-              value={single.stroke}
-              onChange={(v) => edit((el) => el.type === 'shape' && void (el.stroke = v), 'stroke')}
-            />
-            <NumField
-              label={single.shape === 'line' ? 'Thickness' : 'Outline width'}
-              value={single.strokeWidth}
-              min={0}
-              max={200}
-              onChange={(v) => edit((el) => el.type === 'shape' && void (el.strokeWidth = v), 'sw')}
-            />
-            {single.shape === 'rect' && (
-              <NumField
-                label="Corner radius"
-                value={single.cornerRadius}
-                min={0}
-                max={1000}
-                onChange={(v) =>
-                  edit((el) => el.type === 'shape' && void (el.cornerRadius = v), 'radius')
-                }
-              />
-            )}
-          </div>
-        </Section>
-      )}
+      {view === 'look' && single?.type === 'shape' && <ShapeLook el={single} edit={edit} />}
 
       {anim && (view === 'look' || view === 'play') && <AnimationProps el={anim} view={view} />}
 

@@ -1,4 +1,5 @@
-import { setCurrentSlide, useDeckStore, type Slide } from '../deck';
+import { setCurrentSlide, useDeckStore, type Deck, type Slide } from '../deck';
+import { useSlideImage } from '../render';
 import { musicSpans } from './musicLane';
 import { NotesPanel } from './NotesPanel';
 import { useEditorUi, type DockTab } from './uiStore';
@@ -10,9 +11,26 @@ const NO_SLIDES: readonly Slide[] = [];
  * slide that starts it to the last slide it plays on. One lane today; loops
  * and further tracks become more lanes under it.
  */
-function MusicLane() {
+/** A slide's picture at the head of its column in the large lane. */
+function LaneThumb({ slide, deck, path }: { slide: Slide; deck: Deck; path: string | null }) {
+  const image = useSlideImage(slide, deck, path, 200);
+  const aspect = `${deck.meta.canvas.width} / ${deck.meta.canvas.height}`;
+  return (
+    <span
+      className="lane-thumb"
+      style={{ aspectRatio: aspect, background: slide.background.color }}
+    >
+      {image && <img src={image} alt="" draggable={false} />}
+    </span>
+  );
+}
+
+/** `large` (the studio's Sound workspace) gives each slide a wide column headed by its picture. */
+export function MusicLane({ large = false }: { large?: boolean }) {
   // The slides array itself: a stable reference, unlike anything built from it here.
   const slides = useDeckStore((s) => s.deck?.slides) ?? NO_SLIDES;
+  const deck = useDeckStore((s) => s.deck);
+  const path = useDeckStore((s) => s.path);
   const assets = useDeckStore((s) => s.deck?.assets);
   const current = useDeckStore((s) => s.currentSlideId);
   const spans = musicSpans(slides);
@@ -20,10 +38,10 @@ function MusicLane() {
     setCurrentSlide(slideId);
     useEditorUi.setState({ rightTab: 'sound' });
   };
-  const columns = `var(--lane-label) repeat(${slides.length}, minmax(52px, 1fr))`;
+  const columns = `var(--lane-label) repeat(${slides.length}, ${large ? 'minmax(120px, 176px)' : 'minmax(52px, 1fr)'})`;
 
   return (
-    <div className="music-lane" data-testid="music-lane">
+    <div className={large ? 'music-lane large' : 'music-lane'} data-testid="music-lane">
       <div className="lane-grid" style={{ gridTemplateColumns: columns }}>
         <span className="lane-label">Slide</span>
         {slides.map((sl, i) => (
@@ -34,7 +52,8 @@ function MusicLane() {
             onClick={() => setCurrentSlide(sl.id)}
             title={`Go to slide ${i + 1}`}
           >
-            {i + 1}
+            {large && deck && <LaneThumb slide={sl} deck={deck} path={path} />}
+            <span>{i + 1}</span>
           </button>
         ))}
 

@@ -4,6 +4,17 @@ Stagekeys follows semantic versioning. Deck files carry their own `schemaVersion
 
 ## 0.7.0 (unreleased)
 
+### The studio layout
+
+A second way to lay the editor out, and now the default. The classic layout is one click away (the layout button beside ?, or View › Switch Editor Layout) and is unchanged. Both edit the same deck in the same way. See `docs/decisions/0010-studio-layout.md`.
+
+- **Three workspaces across the top**, each with the whole window: **Design**, **Controls** and **Sound**. The slide list stays on the left in all three.
+- **Design: the slide, then a selection bar, then the desk.** The bar holds the selected thing's name, Test, position, size, rotation and opacity, and align, order, lock, hide, duplicate and delete as small buttons. The desk lays its settings out as cards side by side, so an animation's look, what drives it and its bindings are all in view at once. An arrow shows when more cards are off to the side. With nothing selected the desk is the slide: notes, name and background, song, layers. The desk's height can be dragged.
+- **Fewer menus.** Choices with a few short options are chips (plant, ink, key press, weight, align, what drives a binding); a few long options are a list. Only long lists stay as menus.
+- **Controls** puts the controller picture large, with the mapping editor and lists beside it. **Sound** shows the music lane large, with each slide's picture, above the music, piano and sound input cards.
+- The animation browser opens as a grid of cards.
+- The layout is an app setting (`settings.json`), switched with a new action, `view.toggleLayout`.
+
 ### A clearer editor
 
 Everything is still here; it has moved to where you would look for it. See `docs/decisions/0009-editor-layout.md`.

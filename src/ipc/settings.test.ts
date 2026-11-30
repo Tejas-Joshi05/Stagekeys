@@ -71,4 +71,15 @@ describe('app settings', () => {
     const damaged = parseSettings(JSON.stringify({ audioInput: { sensitivity: 'loud' } }));
     expect(damaged.audioInput).toEqual(DEFAULT_SETTINGS.audioInput);
   });
+
+  it('opens the studio layout unless classic was chosen, and keeps the choice', () => {
+    expect(DEFAULT_SETTINGS.editor.layout).toBe('studio');
+    const old = parseSettings(JSON.stringify({ piano: { enabled: true } }));
+    expect(old.editor.layout).toBe('studio');
+    const classic = mergeSettings(DEFAULT_SETTINGS, { editor: { layout: 'classic' } });
+    expect(classic.editor.layout).toBe('classic');
+    expect(classic.piano).toEqual(DEFAULT_SETTINGS.piano);
+    expect(parseSettings(JSON.stringify(classic)).editor.layout).toBe('classic');
+    expect(SettingsPatchSchema.safeParse({ editor: { layout: 'tiles' } }).success).toBe(false);
+  });
 });

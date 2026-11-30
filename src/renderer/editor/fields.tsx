@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { choiceStyle, useStudio } from './layoutMode';
 
 export function Field({
   label,
@@ -153,6 +154,36 @@ export function SelectField<T extends string>({
   wide?: boolean;
   testId?: string;
 }) {
+  const studio = useStudio();
+  const style = studio ? choiceStyle(options.map((o) => o.label)) : 'menu';
+  if (style !== 'menu') {
+    // Not a <label>: a click on the caption would press the first option.
+    return (
+      <div className={wide ? 'field wide' : 'field'}>
+        <span>{label}</span>
+        <div
+          className={style === 'chips' ? 'chips' : 'choice-list'}
+          role="radiogroup"
+          aria-label={label}
+          data-testid={testId}
+        >
+          {options.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={o.value === value}
+              className={o.value === value ? 'on' : ''}
+              data-value={o.value}
+              onClick={() => onChange(o.value)}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <Field label={label} wide={wide}>
       <select value={value} data-testid={testId} onChange={(e) => onChange(e.target.value as T)}>

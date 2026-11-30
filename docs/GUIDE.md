@@ -33,6 +33,26 @@ The app is built and tested on macOS with an Akai MPK mini. It should run on Win
 
 ## The editor
 
+The editor comes in two layouts. Both edit the same deck in the same way, and nothing is only in one of them. Switch with the layout button at the right of the top bar (beside **?**), or **View › Switch Editor Layout**. The choice is remembered on this computer.
+
+- **Studio** (the default): three workspaces across the top, each using the whole window, and the settings of whatever is selected laid out as cards under the slide. Fewer menus, less scrolling.
+- **Classic**: one panel on the right with three tabs, as in earlier versions.
+
+### The studio layout
+
+- **Top bar**: the deck (title, save status, **File**) on the left; the three workspaces in the middle; your rig, help, the layout button and the show (screen button, **Rehearse**, **Present**) on the right.
+- **Slide list** on the left in every workspace, with the transitions between slides.
+- **Design** workspace:
+  - A bar over the slide to add Text, shapes, Image or an **Animation** (the browser opens as a grid of cards), and to undo or redo.
+  - The slide, as large as the window allows.
+  - **The selection bar** under it: the selected thing's name (click it to rename it; hover for what an animation does), **Test** for animations, X, Y, width, height, rotation and opacity, then align, order, lock, hide, duplicate and delete as small buttons with tooltips.
+  - **The desk** under that: the selected thing's settings as cards side by side, such as an animation's own headings (Plant, Ink, Movement…), **Reacts to keys** and **Settings that follow playing or sound**. When there are more cards than fit, an arrow at the edge shows the rest. With nothing selected, the desk shows the slide: speaker notes, name and background, its song, and layers. Drag the top edge of the desk to make it taller or shorter.
+- **Controls** workspace: **What controls do** puts the controller picture large on the left and the chosen control, the list of mappings, zones and import/export beside it. **Keyboard setup** lays out the device, keys picture, your MPK mini and the monitor as cards.
+- **Sound** workspace: **Music across the slides** (the music lane, with a picture of each slide) on top; this slide's music, piano sound and sound input as cards below.
+- **Choices you can see**: settings with a few short options are chips (Plant: tulip, maple, lily…); a few long options are a list; only long lists (fonts, devices) stay as menus.
+
+### The classic layout
+
 - **Top bar**, left to right:
   - **The deck**: its title, the save status, and **File** (new, open, save, save as, export PNG or PDF).
   - **Undo** and **redo**.
@@ -52,7 +72,7 @@ The app is built and tested on macOS with an Akai MPK mini. It should run on Win
   - **Controls**: what your hands do. **What controls do** maps pads, keys, knobs and chords; **Keyboard setup** has the MIDI device, the keys picture, teaching Stagekeys your MPK mini, and a live monitor of incoming MIDI.
   - **Sound**: what the room hears. This slide's music, piano sound and sound input.
 
-### Design: a selected element
+### Design (classic): a selected element
 
 The element's name is at the top (an animation also has **Test**, and a line about what it does). Under it, its settings are split three ways:
 
@@ -113,7 +133,7 @@ Click **Animation** in the top bar. The browser lists every animation under four
 
 ### Which keys an animation listens to
 
-Under **Keys & sound › Reacts to keys**, **Which keys** decides which keys it reacts to:
+Under **Keys & sound › Reacts to keys** (in the studio, the **Reacts to keys** card on the desk), **Which keys** decides which keys it reacts to:
 
 - **Any key that is not mapped to something else** (the default). A key mapped to "Next slide" does not also set off animations.
 - **Keys in a zone**: a named stretch of the keyboard, made in **Controls** under **Keyboard zones**.
@@ -122,7 +142,7 @@ Under **Keys & sound › Reacts to keys**, **Which keys** decides which keys it 
 
 ### Bindings: let a control or sound drive a setting
 
-Under **Keys & sound › Settings that follow playing or sound**, **+ Bind** ties one of the animation's settings to a source, continuously:
+Under **Keys & sound › Settings that follow playing or sound** (in the studio, that card on the desk), **+ Bind** ties one of the animation's settings to a source, continuously:
 
 - Velocity (how hard), a knob or CC, pitch bend, the note played.
 - Sound: loudness, bass, middle, treble, or beats.

@@ -1,5 +1,5 @@
 import { _electron as electron, expect, test } from '@playwright/test';
-import { addAnimation, saveFromMenu } from './helpers';
+import { addAnimation, chooseLayout, saveFromMenu } from './helpers';
 import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -36,6 +36,8 @@ test('animations play, the show survives a stress run, and export works', async 
   const win = await app.firstWindow();
   await win.getByTestId('new-deck').click();
   await expect(win.getByTestId('editor')).toBeVisible();
+  // This file tests the classic layout; studio.spec.ts tests the studio.
+  await chooseLayout(win, 'classic');
 
   // An empty slide says what to do, and the built-in help opens and closes.
   await expect(win.getByTestId('canvas-empty')).toBeVisible();

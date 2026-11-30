@@ -845,7 +845,12 @@ function Zones({ deck }: { deck: Deck }) {
  * pressing it or clicking it), then pick what it does. Mappings apply to the
  * whole deck, or only to the current slide, where they win.
  */
-export function MappingPanel() {
+/**
+ * What the controls do. `wide` (the studio layout) puts the controller on the
+ * left and the editor and lists beside it, each scrolling on its own; the
+ * classic panel stacks them.
+ */
+export function MappingPanel({ wide = false }: { wide?: boolean }) {
   const deck = useDeckStore((s) => s.deck);
   const slideId = useDeckStore((s) => s.currentSlideId);
   const profile = useSettings((s) => s.controller);
@@ -952,178 +957,184 @@ export function MappingPanel() {
   };
 
   return (
-    <div className="panel-scroll" data-testid="mapping-panel">
-      <div className="segmented" role="tablist">
-        <button
-          className={scopeKind === 'global' ? 'on' : ''}
-          onClick={() => setScopeKind('global')}
-          data-testid="scope-global"
-        >
-          Every slide <span className="count">{deck.mappings.length}</span>
-        </button>
-        <button
-          className={scopeKind === 'slide' ? 'on' : ''}
-          onClick={() => setScopeKind('slide')}
-          data-testid="scope-slide"
-        >
-          This slide only <span className="count">{slide?.mappings.length ?? 0}</span>
-        </button>
-      </div>
-
-      <div className="map-stage">
-        <div className="map-bar">
-          <label
-            className={picking ? 'pick on' : 'pick'}
-            title="While on, pressing a control selects it here instead of doing what it is mapped to"
-          >
-            <input
-              type="checkbox"
-              checked={picking}
-              onChange={(e) => setPicking(e.target.checked)}
-              data-testid="pick-toggle"
-            />
-            <span>{picking ? 'Press a control to choose it' : 'Mappings are live: try them'}</span>
-          </label>
-          <span className="octave">
-            <button
-              className="icon"
-              aria-label="Octave down"
-              onClick={() => setLow((l) => Math.max(0, l - 12))}
-            >
-              −
-            </button>
-            <code>
-              {noteName(low)}–{noteName(low + KEY_COUNT - 1)}
-            </code>
-            <button
-              className="icon"
-              aria-label="Octave up"
-              onClick={() => setLow((l) => Math.min(103, l + 12))}
-            >
-              +
-            </button>
-          </span>
-        </div>
-        <ControllerMap
-          profile={profile}
-          low={low}
-          selected={selected}
-          marks={marks}
-          ranges={ranges}
-          input={midi.input}
-          onSelect={setSelected}
-        />
-        <p className="map-legend">
-          <span className="legend-dot" /> mapped for every slide
-          {scopeKind === 'slide' && (
-            <>
-              <span className="legend-dot slide-only" /> this slide only
-            </>
-          )}
-        </p>
-      </div>
-
-      {selected ? (
-        <ControlEditor control={selected} scope={scope} deck={deck} list={list} />
-      ) : (
-        <p className="hint pick-hint">
-          Press a pad, key or knob on your MPK mini, or click one above, to choose what it does
-          {scopeKind === 'slide' ? ' on this slide' : ''}.
-        </p>
-      )}
-
-      <Section title={scopeKind === 'global' ? 'Mapped for every slide' : 'Mapped on this slide'}>
-        {list.length === 0 && <p className="hint">Nothing yet.</p>}
-        <ul className="mapping-list" data-testid="mapping-list">
-          {list.map((m) => {
-            const ref = controlOfMapping(m, profile);
-            return (
-              <li key={m.id} className={m.enabled ? '' : 'off'}>
-                <button
-                  className="mapping-line"
-                  onClick={() => ref && setSelected(ref)}
-                  disabled={!ref}
-                  title={ref ? 'Show on the controller' : 'Uses several keys: edit it below'}
-                >
-                  <code className="mapping-input" data-testid="mapping-input">
-                    {describeInput(m, profile)}
-                  </code>
-                  <span className="mapping-arrow" aria-hidden>
-                    ⟶
-                  </span>
-                  <span className="mapping-what">{m.name || actionSentence(m, deck)}</span>
-                </button>
-                {!ref && (
-                  <MappingEditor
-                    mapping={m}
-                    scope={scope}
-                    deck={deck}
-                    targets={animationTargets(deck, scope)}
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        <p className="hint">
-          To map one pad, key or knob, press it or click it on the picture above. For anything
-          wider:
-        </p>
-        <div className="map-more">
+    <div className={wide ? 'mapping-wide' : 'panel-scroll'} data-testid="mapping-panel">
+      <div className="map-side">
+        <div className="segmented" role="tablist">
           <button
-            className="link"
-            onClick={() =>
-              addMapping(scope, {
-                id: newId('map'),
-                name: '',
-                enabled: true,
-                trigger: { kind: 'noteOn' },
-                filters: { noteFrom: low, noteTo: low + 11 },
-                action: { type: 'nav.next' },
-                curve: 'linear',
-                min: 0,
-                max: 1,
-              })
-            }
+            className={scopeKind === 'global' ? 'on' : ''}
+            onClick={() => setScopeKind('global')}
+            data-testid="scope-global"
           >
-            Map a run of keys
+            Every slide <span className="count">{deck.mappings.length}</span>
           </button>
           <button
-            className="link"
-            data-testid="map-chord"
-            title="Hold several keys together to do one thing"
-            onClick={() => {
-              const mapping: Mapping = {
-                id: newId('map'),
-                name: '',
-                enabled: true,
-                trigger: chordTrigger([60, 64, 67]),
-                filters: {},
-                action: { type: 'nav.next' },
-                curve: 'linear',
-                min: 0,
-                max: 1,
-              };
-              addMapping(scope, mapping);
-              learnChord(mapping, scope);
-            }}
+            className={scopeKind === 'slide' ? 'on' : ''}
+            onClick={() => setScopeKind('slide')}
+            data-testid="scope-slide"
           >
-            Map a chord
+            This slide only <span className="count">{slide?.mappings.length ?? 0}</span>
           </button>
         </div>
-      </Section>
 
-      <Zones deck={deck} />
-
-      <Section title="Reuse in another deck">
-        <div className="row">
-          <button onClick={() => void exportFile()}>Export mappings</button>
-          <button onClick={() => void importFile()}>Import mappings</button>
+        <div className="map-stage">
+          <div className="map-bar">
+            <label
+              className={picking ? 'pick on' : 'pick'}
+              title="While on, pressing a control selects it here instead of doing what it is mapped to"
+            >
+              <input
+                type="checkbox"
+                checked={picking}
+                onChange={(e) => setPicking(e.target.checked)}
+                data-testid="pick-toggle"
+              />
+              <span>
+                {picking ? 'Press a control to choose it' : 'Mappings are live: try them'}
+              </span>
+            </label>
+            <span className="octave">
+              <button
+                className="icon"
+                aria-label="Octave down"
+                onClick={() => setLow((l) => Math.max(0, l - 12))}
+              >
+                −
+              </button>
+              <code>
+                {noteName(low)}–{noteName(low + KEY_COUNT - 1)}
+              </code>
+              <button
+                className="icon"
+                aria-label="Octave up"
+                onClick={() => setLow((l) => Math.min(103, l + 12))}
+              >
+                +
+              </button>
+            </span>
+          </div>
+          <ControllerMap
+            profile={profile}
+            low={low}
+            selected={selected}
+            marks={marks}
+            ranges={ranges}
+            input={midi.input}
+            onSelect={setSelected}
+          />
+          <p className="map-legend">
+            <span className="legend-dot" /> mapped for every slide
+            {scopeKind === 'slide' && (
+              <>
+                <span className="legend-dot slide-only" /> this slide only
+              </>
+            )}
+          </p>
         </div>
-        <p className="hint">
-          Saves the every-slide mappings and zones as a file you can import into another deck.
-        </p>
-      </Section>
+
+        {selected ? (
+          <ControlEditor control={selected} scope={scope} deck={deck} list={list} />
+        ) : (
+          <p className="hint pick-hint">
+            Press a pad, key or knob on your MPK mini, or click one above, to choose what it does
+            {scopeKind === 'slide' ? ' on this slide' : ''}.
+          </p>
+        )}
+      </div>
+
+      <div className="map-detail">
+        <Section title={scopeKind === 'global' ? 'Mapped for every slide' : 'Mapped on this slide'}>
+          {list.length === 0 && <p className="hint">Nothing yet.</p>}
+          <ul className="mapping-list" data-testid="mapping-list">
+            {list.map((m) => {
+              const ref = controlOfMapping(m, profile);
+              return (
+                <li key={m.id} className={m.enabled ? '' : 'off'}>
+                  <button
+                    className="mapping-line"
+                    onClick={() => ref && setSelected(ref)}
+                    disabled={!ref}
+                    title={ref ? 'Show on the controller' : 'Uses several keys: edit it below'}
+                  >
+                    <code className="mapping-input" data-testid="mapping-input">
+                      {describeInput(m, profile)}
+                    </code>
+                    <span className="mapping-arrow" aria-hidden>
+                      ⟶
+                    </span>
+                    <span className="mapping-what">{m.name || actionSentence(m, deck)}</span>
+                  </button>
+                  {!ref && (
+                    <MappingEditor
+                      mapping={m}
+                      scope={scope}
+                      deck={deck}
+                      targets={animationTargets(deck, scope)}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="hint">
+            To map one pad, key or knob, press it or click it on the picture above. For anything
+            wider:
+          </p>
+          <div className="map-more">
+            <button
+              className="link"
+              onClick={() =>
+                addMapping(scope, {
+                  id: newId('map'),
+                  name: '',
+                  enabled: true,
+                  trigger: { kind: 'noteOn' },
+                  filters: { noteFrom: low, noteTo: low + 11 },
+                  action: { type: 'nav.next' },
+                  curve: 'linear',
+                  min: 0,
+                  max: 1,
+                })
+              }
+            >
+              Map a run of keys
+            </button>
+            <button
+              className="link"
+              data-testid="map-chord"
+              title="Hold several keys together to do one thing"
+              onClick={() => {
+                const mapping: Mapping = {
+                  id: newId('map'),
+                  name: '',
+                  enabled: true,
+                  trigger: chordTrigger([60, 64, 67]),
+                  filters: {},
+                  action: { type: 'nav.next' },
+                  curve: 'linear',
+                  min: 0,
+                  max: 1,
+                };
+                addMapping(scope, mapping);
+                learnChord(mapping, scope);
+              }}
+            >
+              Map a chord
+            </button>
+          </div>
+        </Section>
+
+        <Zones deck={deck} />
+
+        <Section title="Reuse in another deck">
+          <div className="row">
+            <button onClick={() => void exportFile()}>Export mappings</button>
+            <button onClick={() => void importFile()}>Import mappings</button>
+          </div>
+          <p className="hint">
+            Saves the every-slide mappings and zones as a file you can import into another deck.
+          </p>
+        </Section>
+      </div>
     </div>
   );
 }

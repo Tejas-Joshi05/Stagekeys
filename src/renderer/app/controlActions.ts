@@ -218,6 +218,12 @@ export function registerControlActions(): void {
   actions.register('view.toggleHelp', () => {
     if (!showing()) useAppStore.setState((s) => ({ help: !s.help }));
   });
+  // The layout is an editor matter: never switched under the presenter view.
+  actions.register('view.toggleLayout', () => {
+    if (showing()) return;
+    const layout = useSettings.getState().editor.layout;
+    updateSettings({ editor: { layout: layout === 'studio' ? 'classic' : 'studio' } });
+  });
   // Settings changes reach the stage window through main, so no forwarding is needed.
   actions.register('view.toggleKeys', () => {
     const overlay = useSettings.getState().keysOverlay;
