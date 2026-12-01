@@ -846,11 +846,10 @@ function Zones({ deck }: { deck: Deck }) {
  * whole deck, or only to the current slide, where they win.
  */
 /**
- * What the controls do. `wide` (the studio layout) puts the controller on the
- * left and the editor and lists beside it, each scrolling on its own; the
- * classic panel stacks them.
+ * What the controls do: the controller on the left, and the editor and lists
+ * beside it, each scrolling on its own.
  */
-export function MappingPanel({ wide = false }: { wide?: boolean }) {
+export function MappingPanel() {
   const deck = useDeckStore((s) => s.deck);
   const slideId = useDeckStore((s) => s.currentSlideId);
   const profile = useSettings((s) => s.controller);
@@ -957,7 +956,7 @@ export function MappingPanel({ wide = false }: { wide?: boolean }) {
   };
 
   return (
-    <div className={wide ? 'mapping-wide' : 'panel-scroll'} data-testid="mapping-panel">
+    <div className="mapping-wide" data-testid="mapping-panel">
       <div className="map-side">
         <div className="segmented" role="tablist">
           <button

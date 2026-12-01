@@ -1,5 +1,7 @@
 # 0010: A studio layout beside the classic one
 
+> Superseded in part by `0011-one-editor-layout.md`: the classic layout was removed on 2026-12-01.
+
 Date: 2026-12-01
 
 ## Context

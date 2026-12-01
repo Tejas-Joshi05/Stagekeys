@@ -111,12 +111,6 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="8" cy="8" r="2" />
     </>
   ),
-  layout: (
-    <>
-      <rect x="2" y="2.5" width="12" height="11" rx="1" />
-      <path d="M2 9.5h12M7 9.5v4" />
-    </>
-  ),
 };
 
 export type IconName = keyof typeof ICONS;
@@ -362,7 +356,7 @@ export function InsertTools() {
             onChoose={(animationId) => {
               close();
               dispatch({ type: 'element.add', kind: 'animation', animationId }, 'ui');
-              useEditorUi.setState({ rightTab: 'design', elementView: 'look' });
+              useEditorUi.setState({ rightTab: 'design' });
             }}
           />
         )}
@@ -371,14 +365,13 @@ export function InsertTools() {
   );
 }
 
-/** What is plugged in and what is switched on, then help and the layout switch. */
+/** What is plugged in and what is switched on, then help. */
 export function RigTools({ onMidi }: { onMidi: () => void }) {
   const midiStatus = useMidiStore((s) => s.status);
   const midiDetail = useMidiStore((s) => s.detail);
   const piano = useSettings((s) => s.piano.enabled);
   const soundIn = useSettings((s) => s.audioInput.enabled);
   const keys = useSettings((s) => s.keysOverlay.control);
-  const layout = useSettings((s) => s.editor.layout);
   const act = (action: Action) => () => dispatch(action, 'ui');
   return (
     <div className="tool-group rig" aria-label="Rig">
@@ -429,22 +422,6 @@ export function RigTools({ onMidi }: { onMidi: () => void }) {
       >
         ?
       </button>
-      <button
-        className="tool layout-toggle"
-        onClick={act({ type: 'view.toggleLayout' })}
-        title={
-          layout === 'studio'
-            ? 'Switch to the classic layout: one panel on the right'
-            : 'Switch to the studio layout: workspaces and a desk under the slide'
-        }
-        aria-label={
-          layout === 'studio' ? 'Switch to the classic layout' : 'Switch to the studio layout'
-        }
-        data-testid="layout-toggle"
-      >
-        <Icon name="layout" />
-        <span className="tool-label">{layout === 'studio' ? 'Classic' : 'Studio'}</span>
-      </button>
     </div>
   );
 }
@@ -492,22 +469,6 @@ export function DeckTools() {
       />
       <SaveStatus />
       <FileMenu />
-    </div>
-  );
-}
-
-/** The classic layout's top bar. */
-export function Toolbar() {
-  return (
-    <div className="toolbar" data-testid="toolbar">
-      <DeckTools />
-      <UndoRedo />
-      <InsertTools />
-      <span className="spacer" />
-      <RigTools
-        onMidi={() => useEditorUi.setState({ rightTab: 'controls', controlsView: 'keyboard' })}
-      />
-      <ShowTools />
     </div>
   );
 }

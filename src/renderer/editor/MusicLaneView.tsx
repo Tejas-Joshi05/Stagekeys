@@ -1,17 +1,11 @@
 import { setCurrentSlide, useDeckStore, type Deck, type Slide } from '../deck';
 import { useSlideImage } from '../render';
 import { musicSpans } from './musicLane';
-import { NotesPanel } from './NotesPanel';
-import { useEditorUi, type DockTab } from './uiStore';
+import { useEditorUi } from './uiStore';
 
 const NO_SLIDES: readonly Slide[] = [];
 
-/**
- * The deck's music across its slides, in order: one bar per song, from the
- * slide that starts it to the last slide it plays on. One lane today; loops
- * and further tracks become more lanes under it.
- */
-/** A slide's picture at the head of its column in the large lane. */
+/** A slide's picture at the head of its column. */
 function LaneThumb({ slide, deck, path }: { slide: Slide; deck: Deck; path: string | null }) {
   const image = useSlideImage(slide, deck, path, 200);
   const aspect = `${deck.meta.canvas.width} / ${deck.meta.canvas.height}`;
@@ -25,8 +19,13 @@ function LaneThumb({ slide, deck, path }: { slide: Slide; deck: Deck; path: stri
   );
 }
 
-/** `large` (the studio's Sound workspace) gives each slide a wide column headed by its picture. */
-export function MusicLane({ large = false }: { large?: boolean }) {
+/**
+ * The deck's music across its slides, in order: one bar per song, from the
+ * slide that starts it to the last slide it plays on. Each slide is a column
+ * headed by its picture. One lane today; loops and further tracks become more
+ * lanes under it.
+ */
+export function MusicLane() {
   // The slides array itself: a stable reference, unlike anything built from it here.
   const slides = useDeckStore((s) => s.deck?.slides) ?? NO_SLIDES;
   const deck = useDeckStore((s) => s.deck);
@@ -38,10 +37,10 @@ export function MusicLane({ large = false }: { large?: boolean }) {
     setCurrentSlide(slideId);
     useEditorUi.setState({ rightTab: 'sound' });
   };
-  const columns = `var(--lane-label) repeat(${slides.length}, ${large ? 'minmax(120px, 176px)' : 'minmax(52px, 1fr)'})`;
+  const columns = `var(--lane-label) repeat(${slides.length}, minmax(120px, 176px))`;
 
   return (
-    <div className={large ? 'music-lane large' : 'music-lane'} data-testid="music-lane">
+    <div className="music-lane large" data-testid="music-lane">
       <div className="lane-grid" style={{ gridTemplateColumns: columns }}>
         <span className="lane-label">Slide</span>
         {slides.map((sl, i) => (
@@ -52,7 +51,7 @@ export function MusicLane({ large = false }: { large?: boolean }) {
             onClick={() => setCurrentSlide(sl.id)}
             title={`Go to slide ${i + 1}`}
           >
-            {large && deck && <LaneThumb slide={sl} deck={deck} path={path} />}
+            {deck && <LaneThumb slide={sl} deck={deck} path={path} />}
             <span>{i + 1}</span>
           </button>
         ))}
@@ -102,37 +101,6 @@ export function MusicLane({ large = false }: { large?: boolean }) {
           'Played in slide order. A song starts on its slide, and carries on to later slides when it is set to keep playing.'
         )}
       </p>
-    </div>
-  );
-}
-
-const DOCK_TABS: { id: DockTab; label: string }[] = [
-  { id: 'notes', label: 'Notes' },
-  { id: 'music', label: 'Music' },
-];
-
-/** Under the canvas: speaker notes, or the music lane. */
-export function Dock() {
-  const tab = useEditorUi((s) => s.dockTab);
-  const songs = useDeckStore((s) => s.deck?.slides.filter((sl) => sl.music).length ?? 0);
-  return (
-    <div className="dock">
-      <div className="dock-tabs" role="tablist" aria-label="Under the slide">
-        {DOCK_TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            className={tab === t.id ? 'on' : ''}
-            onClick={() => useEditorUi.setState({ dockTab: t.id })}
-            data-testid={`dock-${t.id}`}
-          >
-            {t.label}
-            {t.id === 'music' && songs > 0 && <span className="count">{songs}</span>}
-          </button>
-        ))}
-      </div>
-      {tab === 'notes' ? <NotesPanel /> : <MusicLane />}
     </div>
   );
 }

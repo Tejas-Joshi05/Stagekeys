@@ -189,10 +189,10 @@ function SoundInputSetup() {
  * Everything the room hears: this slide's music, the piano, and the sound
  * coming in for animations to follow. Tracks and loops will join it here.
  */
-export function SoundPanel({ desk = false }: { desk?: boolean }) {
+export function SoundPanel() {
   const slide = useDeckStore((s) => getCurrentSlide(s));
   return (
-    <div className={desk ? 'desk-flow' : 'panel-scroll'} data-testid="sound-panel">
+    <div className="desk-flow" data-testid="sound-panel">
       {slide && <MusicSection slide={slide} />}
       <PianoSetup />
       <SoundInputSetup />

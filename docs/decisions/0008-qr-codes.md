@@ -18,3 +18,14 @@ Tejas wants the last slide to turn the ASCII flower into a QR code of his websit
 ## Checked
 
 Screenshots from the app decode with jsQR on a dark slide (glow ink), on a light slide (riso ink), with a 57-character link, and mid-ripple. Not yet checked: a real phone in a real room.
+
+## Update, 2026-12-01: characters, the size of the plant
+
+Tejas asked for the code to be made of ASCII characters rather than solid squares, and to be the size of the plant it replaces.
+
+- **Its own grid, one character per module**, sized from the still plant's ink bounds (its longer side) and centred on it. The plant's glyph size no longer shrinks to fit a long link.
+- **Characters drawn as blocks**: `# 8 @ M W`, bold, thickened with a stroke (0.16 of the font size) and stretched so the ink fills the cell, drawn 8% oversize so neighbours meet. A new `blocks` argument to the glyph atlas draws them.
+- **Not multiplied.** The QR ink uses normal blending on light slides: with the riso multiply, overlapping characters printed darker seams, and that unevenness inside dark modules alone stopped both decoders finding the code.
+- **Dark eyes are solid.** On a light slide, holes in the three finder squares and the alignment square stop phones finding the code, at any size. They are solid squares; every other module is a character. On a dark slide the eyes are light, and characters there scan fine, so the whole code is characters.
+
+Checked by screenshotting the stage at 1920 × 1080 and decoding with jsQR and ZXing, full size and scaled to 75%, 50%, 35%, 25% and 18% (a phone further back): light and dark slides, a 29- and a 57-character link, all decode at every scale with both. With character eyes on a light slide, it decoded only at 18–25%. Still not checked: a real phone, a real projector.

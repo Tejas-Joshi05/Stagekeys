@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { choiceStyle, useStudio } from './layoutMode';
+import { choiceStyle } from './layoutMode';
 
 export function Field({
   label,
@@ -154,8 +154,7 @@ export function SelectField<T extends string>({
   wide?: boolean;
   testId?: string;
 }) {
-  const studio = useStudio();
-  const style = studio ? choiceStyle(options.map((o) => o.label)) : 'menu';
+  const style = choiceStyle(options.map((o) => o.label));
   if (style !== 'menu') {
     // Not a <label>: a click on the caption would press the first option.
     return (

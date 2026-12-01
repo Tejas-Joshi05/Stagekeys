@@ -59,18 +59,11 @@ export const ControllerSchema = z.object({
   keysLow: midi7.default(48),
 });
 
-/** How the editor is laid out. Both layouts edit the same deck in the same way. */
-export const EditorSettingsSchema = z.object({
-  /** studio: workspaces and a desk of cards under the slide. classic: one panel on the right. */
-  layout: z.enum(['studio', 'classic']).default('studio'),
-});
-
 export const SettingsSchema = z.object({
   piano: PianoSettingsSchema.default(PianoSettingsSchema.parse({})),
   keysOverlay: KeysOverlaySchema.default(KeysOverlaySchema.parse({})),
   controller: ControllerSchema.default(ControllerSchema.parse({})),
   audioInput: AudioInputSchema.default(AudioInputSchema.parse({})),
-  editor: EditorSettingsSchema.default(EditorSettingsSchema.parse({})),
 });
 
 export type AppSettings = z.infer<typeof SettingsSchema>;
@@ -78,7 +71,6 @@ export type PianoSettings = z.infer<typeof PianoSettingsSchema>;
 export type KeysOverlaySettings = z.infer<typeof KeysOverlaySchema>;
 export type ControllerProfile = z.infer<typeof ControllerSchema>;
 export type AudioInputSettings = z.infer<typeof AudioInputSchema>;
-export type EditorSettings = z.infer<typeof EditorSettingsSchema>;
 
 /** A change to one or more groups. Each group given is merged over the current one. */
 export interface SettingsPatch {
@@ -86,7 +78,6 @@ export interface SettingsPatch {
   keysOverlay?: Partial<KeysOverlaySettings>;
   controller?: Partial<ControllerProfile>;
   audioInput?: Partial<AudioInputSettings>;
-  editor?: Partial<EditorSettings>;
 }
 
 /**
@@ -109,7 +100,6 @@ export const SettingsPatchSchema: z.ZodType<SettingsPatch> = z.object({
   keysOverlay: patchOf(KeysOverlaySchema).optional(),
   controller: patchOf(ControllerSchema).optional(),
   audioInput: patchOf(AudioInputSchema).optional(),
-  editor: patchOf(EditorSettingsSchema).optional(),
 }) as unknown as z.ZodType<SettingsPatch>;
 
 export const DEFAULT_SETTINGS: AppSettings = SettingsSchema.parse({});
@@ -121,7 +111,6 @@ export function mergeSettings(current: AppSettings, patch: SettingsPatch): AppSe
     keysOverlay: { ...current.keysOverlay, ...patch.keysOverlay },
     controller: { ...current.controller, ...patch.controller },
     audioInput: { ...current.audioInput, ...patch.audioInput },
-    editor: { ...current.editor, ...patch.editor },
   });
   return merged.success ? merged.data : current;
 }
@@ -147,6 +136,5 @@ export function parseSettings(text: string | null): AppSettings {
     keysOverlay: group(KeysOverlaySchema, obj.keysOverlay, DEFAULT_SETTINGS.keysOverlay),
     controller: group(ControllerSchema, obj.controller, DEFAULT_SETTINGS.controller),
     audioInput: group(AudioInputSchema, obj.audioInput, DEFAULT_SETTINGS.audioInput),
-    editor: group(EditorSettingsSchema, obj.editor, DEFAULT_SETTINGS.editor),
   };
 }

@@ -5,7 +5,7 @@ import { useAppStore } from './appStore';
 const STEPS: readonly { title: string; text: string }[] = [
   {
     title: '1. Build slides',
-    text: 'Add text, shapes, images and animations from the bar at the top; Animation lists them all, by kind, with a search. Click something to change it. In the studio layout its settings appear as cards on the desk under the slide, with position and arranging in the bar above them; in the classic layout, in Design on the right. The button beside ? switches between the two layouts. The chips between the slides on the left are the transitions: click one to change it. Notes for yourself go under the slide.',
+    text: 'Add text, shapes, images and animations from the bar at the top; Animation lists them all, by kind, with a search. Click something to change it: its settings appear as cards on the desk under the slide, with position and arranging in the bar above them. The chips between the slides on the left are the transitions: click one to change it. Notes for yourself are on the desk when nothing is selected.',
   },
   {
     title: '2. Add music and sound',

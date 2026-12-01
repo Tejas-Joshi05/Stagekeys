@@ -33,56 +33,18 @@ The app is built and tested on macOS with an Akai MPK mini. It should run on Win
 
 ## The editor
 
-The editor comes in two layouts. Both edit the same deck in the same way, and nothing is only in one of them. Switch with the layout button at the right of the top bar (beside **?**), or **View › Switch Editor Layout**. The choice is remembered on this computer.
+Three workspaces across the top, each using the whole window, and the settings of whatever is selected laid out as cards under the slide. (Earlier versions also had a classic layout with one panel on the right; it was removed in 0.7.0.)
 
-- **Studio** (the default): three workspaces across the top, each using the whole window, and the settings of whatever is selected laid out as cards under the slide. Fewer menus, less scrolling.
-- **Classic**: one panel on the right with three tabs, as in earlier versions.
-
-### The studio layout
-
-- **Top bar**: the deck (title, save status, **File**) on the left; the three workspaces in the middle; your rig, help, the layout button and the show (screen button, **Rehearse**, **Present**) on the right.
-- **Slide list** on the left in every workspace, with the transitions between slides.
+- **Top bar**: the deck (title, save status, **File**) on the left; the three workspaces in the middle; your rig (MIDI status, piano sound, sound input, keys picture), help and the show (screen button, **Rehearse**, **Present**) on the right. On a narrow window some labels hide and MIDI status shows only its dot.
+- **Slide list** on the left in every workspace: click a slide to edit it, drag to reorder, double-click a name to rename. Between the slides are the transitions. **+ Slide**, **Duplicate** and **Delete** are at the bottom.
 - **Design** workspace:
   - A bar over the slide to add Text, shapes, Image or an **Animation** (the browser opens as a grid of cards), and to undo or redo.
-  - The slide, as large as the window allows.
+  - The slide, as large as the window allows. Click to select, drag to move, drag a handle to resize, drag the round handle to rotate. Double-click text to edit it. Guides appear when things line up. An empty slide says what to add.
   - **The selection bar** under it: the selected thing's name (click it to rename it; hover for what an animation does), **Test** for animations, X, Y, width, height, rotation and opacity, then align, order, lock, hide, duplicate and delete as small buttons with tooltips.
-  - **The desk** under that: the selected thing's settings as cards side by side, such as an animation's own headings (Plant, Ink, Movement…), **Reacts to keys** and **Settings that follow playing or sound**. When there are more cards than fit, an arrow at the edge shows the rest. With nothing selected, the desk shows the slide: speaker notes, name and background, its song, and layers. Drag the top edge of the desk to make it taller or shorter.
+  - **The desk** under that: the selected thing's settings as cards side by side, such as an animation's own headings (Plant, Ink, Movement…), **Reacts to keys** and **Settings that follow playing or sound**. A setting that follows playing or sound shows "Follows …"; click it to bring that card into view. When there are more cards than fit, an arrow at the edge shows the rest. With nothing selected, the desk shows the slide: speaker notes (only you see them, in the presenter view), name and background, its song, and **Layers**, where each element can be hidden or locked. Lock a full-slide element (such as an ASCII vignette) if it gets in the way of clicking what is under it. Drag the top edge of the desk to make it taller or shorter.
 - **Controls** workspace: **What controls do** puts the controller picture large on the left and the chosen control, the list of mappings, zones and import/export beside it. **Keyboard setup** lays out the device, keys picture, your MPK mini and the monitor as cards.
 - **Sound** workspace: **Music across the slides** (the music lane, with a picture of each slide) on top; this slide's music, piano sound and sound input as cards below.
 - **Choices you can see**: settings with a few short options are chips (Plant: tulip, maple, lily…); a few long options are a list; only long lists (fonts, devices) stay as menus.
-
-### The classic layout
-
-- **Top bar**, left to right:
-  - **The deck**: its title, the save status, and **File** (new, open, save, save as, export PNG or PDF).
-  - **Undo** and **redo**.
-  - **What you can add**: Text, rectangle, ellipse, line, Image, and **Animation**, which opens the animation browser.
-  - **Your rig**: MIDI status (click it for Keyboard setup), and switches for piano sound, sound input and the keys picture. Then **?** for help.
-  - **The show**: the screen button (which screen the audience sees, and the talk length), **Rehearse** and **Present**.
-
-  On a narrow window, Text and Image show only their icons, and MIDI status only its dot.
-
-- **Slide list** (left): click a slide to edit it, drag to reorder, double-click a name to rename. Between the slides are the transitions. **+ Slide**, **Duplicate** and **Delete** are at the bottom.
-- **Canvas** (middle): the slide. Click to select, drag to move, drag a handle to resize, drag the round handle to rotate. Double-click text to edit it. Guides appear when things line up. An empty slide says what to add.
-- **Under the canvas**, two tabs:
-  - **Notes**: speaker notes for the slide. Only you see them, in the presenter view.
-  - **Music**: the music lane (see [Music](#music)).
-- **Right panel**, one question per tab:
-  - **Design**: what is on the slide. The selected thing, or the slide itself when nothing is selected.
-  - **Controls**: what your hands do. **What controls do** maps pads, keys, knobs and chords; **Keyboard setup** has the MIDI device, the keys picture, teaching Stagekeys your MPK mini, and a live monitor of incoming MIDI.
-  - **Sound**: what the room hears. This slide's music, piano sound and sound input.
-
-### Design (classic): a selected element
-
-The element's name is at the top (an animation also has **Test**, and a line about what it does). Under it, its settings are split three ways:
-
-- **Look**: text and font, shape colours, or the animation's own settings under their headings.
-- **Keys & sound** (animations only): which keys it reacts to, mapping one key to it, and settings that follow playing or sound. The tab shows how many such settings there are.
-- **Layout**: position, size, rotation, opacity, lock and hide; align, order, duplicate and delete.
-
-The tab you chose stays chosen as you select other things. Any setting with a range has a slider next to its number box. A setting that follows playing or sound shows "Follows …" in Look; click it to go to Keys & sound.
-
-With nothing selected, Design shows the slide: its name, background colour, its song (edited in Sound) and **Layers**, where each element can be hidden or locked. Lock a full-slide element (such as an ASCII vignette) if it gets in the way of clicking what is under it.
 
 ## Slides and transitions
 
@@ -158,7 +120,7 @@ The garden can turn into a QR code, so the audience can scan your website on the
    - **When you press a key › A key press: QR code and back**. A press ripples the plant into the code, the next press ripples it back. A mapped trigger and the **Test** button do the same.
    - **Turn into the QR code after** a number of seconds, counted from when the plant has grown. It happens once per visit to the slide.
 
-The code is drawn in solid squares and held still (no wind, lean or birds), so phones read it. It always reads dark on light, which every phone scans: with light ink on a dark slide, the light squares and the border around the code are inked instead. A long link needs more squares, so the garden may use smaller characters to fit it. Thumbnails and the PDF export show the code when it is how the slide ends. Try it with your phone from the back of the room before the show.
+The code is drawn in characters (`# 8 @ M W`, drawn bold so each fills its square) and is the same size as the plant it replaces. It is held still (no wind, lean or birds), so phones read it. It always reads dark on light, which every phone scans: with light ink on a dark slide, the light squares and the border around the code are inked instead. On a light slide the three corner squares (and the small one near the fourth corner) are solid, because phones find the code by them and the gaps inside characters there stop them; everything else stays characters. Thumbnails and the PDF export show the code when it is how the slide ends. Try it with your phone from the back of the room before the show.
 
 ### The ASCII vignette in detail
 

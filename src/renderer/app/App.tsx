@@ -1,8 +1,7 @@
 import { useDeckStore } from '../deck';
-import { Editor, StudioEditor } from '../editor';
+import { Editor } from '../editor';
 import { PresenterView, RehearsalReport, usePresenterStore } from '../presenter';
 import { PanelBoundary } from '../shared/PanelBoundary';
-import { useSettings } from '../shared/settings';
 import { useAppStore } from './appStore';
 import { ConfirmModal } from './Confirm';
 import { Help } from './Help';
@@ -14,7 +13,6 @@ export function App() {
   const presenting = usePresenterStore((s) => s.active);
   const info = useAppStore((s) => s.info);
   const virtualKeyboard = info !== null && (info.isDev || info.e2e);
-  const layout = useSettings((s) => s.editor.layout);
 
   return (
     <>
@@ -23,11 +21,7 @@ export function App() {
           <PresenterView />
         </PanelBoundary>
       ) : hasDeck ? (
-        layout === 'studio' ? (
-          <StudioEditor virtualKeyboard={virtualKeyboard} />
-        ) : (
-          <Editor virtualKeyboard={virtualKeyboard} />
-        )
+        <Editor virtualKeyboard={virtualKeyboard} />
       ) : (
         <PanelBoundary name="Welcome">
           <Welcome />

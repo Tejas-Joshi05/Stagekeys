@@ -1,5 +1,5 @@
 import { _electron as electron, expect, test } from '@playwright/test';
-import { addAnimation, chooseLayout, saveFromMenu } from './helpers';
+import { addAnimation, choose, saveFromMenu } from './helpers';
 import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -36,8 +36,6 @@ test('animations play, the show survives a stress run, and export works', async 
   const win = await app.firstWindow();
   await win.getByTestId('new-deck').click();
   await expect(win.getByTestId('editor')).toBeVisible();
-  // This file tests the classic layout; studio.spec.ts tests the studio.
-  await chooseLayout(win, 'classic');
 
   // An empty slide says what to do, and the built-in help opens and closes.
   await expect(win.getByTestId('canvas-empty')).toBeVisible();
@@ -48,7 +46,6 @@ test('animations play, the show survives a stress run, and export works', async 
 
   // Slide 1: a Bloom, which starts with velocity bound to its size.
   await addAnimation(win, 'bloom');
-  await win.getByTestId('view-play').click();
   await expect(win.getByTestId('binding')).toHaveCount(1);
   await win.getByTestId('anim-test').click();
   await win.evaluate(() => window.__stagekeysMidi?.([0x90, 64, 120]));
@@ -74,14 +71,13 @@ test('animations play, the show survives a stress run, and export works', async 
   await expect(win.getByTestId('slide-thumb')).toHaveCount(10);
 
   // The last animation follows the sound input through a binding.
-  await win.getByTestId('view-play').click();
   await win.getByTestId('add-binding').click();
   await win
     .getByTestId('binding')
     .last()
-    .getByLabel('Driven by')
-    .selectOption({ label: 'Sound: loudness' });
-  await win.getByTestId('view-look').click();
+    .getByRole('radiogroup', { name: 'Driven by' })
+    .getByRole('radio', { name: 'Sound: loudness' })
+    .click();
   await expect(win.getByTestId('bound-note')).toContainText('sound: loudness');
 
   // A planned length for the talk, for the countdown in the presenter view.
@@ -96,18 +92,18 @@ test('animations play, the show survives a stress run, and export works', async 
   await expect(chips).toHaveCount(9);
   await expect(chips.first()).toHaveText(/Cut/);
   await chips.first().click();
-  await win.getByTestId('transition-kind').selectOption('ascii-dissolve');
+  await choose(win.getByTestId('transition-kind'), 'ascii-dissolve');
   await expect(win.getByTestId('transition-hint')).toContainText('plays it in reverse');
   await win.getByTestId('transition-everywhere').click();
   await win.keyboard.press('Escape');
   await expect(win.getByTestId('transition-editor')).toHaveCount(0);
   await expect(chips.nth(4)).toHaveText(/ASCII dissolve · 0\.4 s/);
   await chips.nth(1).click();
-  await win.getByTestId('transition-kind').selectOption('ascii-rain');
+  await choose(win.getByTestId('transition-kind'), 'ascii-rain');
   // Opening another chip closes the first.
   await chips.nth(2).click();
   await expect(win.getByTestId('transition-editor')).toHaveCount(1);
-  await win.getByTestId('transition-kind').selectOption('slide-up');
+  await choose(win.getByTestId('transition-kind'), 'slide-up');
   await win.getByTestId('transition-duration').fill('600');
   await win.keyboard.press('Tab');
   await expect(chips.nth(2)).toHaveText(/Slide up · 0\.6 s/);

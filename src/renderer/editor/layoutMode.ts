@@ -1,16 +1,4 @@
-import { createContext, useContext } from 'react';
-
-/**
- * True inside the studio layout. Shared controls read it to draw themselves the
- * studio way (chips instead of drop-down menus); the classic layout is untouched.
- */
-export const StudioContext = createContext(false);
-
-export function useStudio(): boolean {
-  return useContext(StudioContext);
-}
-
-/** How a choice is shown in the studio: every option in sight where that fits. */
+/** How a choice is shown: every option in sight where that fits. */
 export type ChoiceStyle = 'chips' | 'list' | 'menu';
 
 /**

@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 /** Adds an animation the way a person does: open the browser, click it. */
 export async function addAnimation(win: Page, id: string): Promise<void> {
@@ -12,12 +12,11 @@ export async function saveFromMenu(win: Page): Promise<void> {
   await win.getByTestId('save').click();
 }
 
-/** Switches the editor to a layout (studio is the default) and waits for it. */
-export async function chooseLayout(win: Page, layout: 'studio' | 'classic'): Promise<void> {
-  const editor = win.getByTestId('editor');
-  await expect(editor).toBeVisible();
-  if ((await editor.getAttribute('data-layout')) !== layout) {
-    await win.getByTestId('layout-toggle').click();
-  }
-  await expect(win.getByTestId('editor')).toHaveAttribute('data-layout', layout);
+/**
+ * Picks an option of a choice field by its value. A short choice is drawn as
+ * chips (radio buttons carrying `data-value`), a long one as a menu.
+ */
+export async function choose(field: Locator, value: string): Promise<void> {
+  if (await field.evaluate((el) => el.tagName === 'SELECT')) await field.selectOption(value);
+  else await field.locator(`[data-value="${value}"]`).click();
 }

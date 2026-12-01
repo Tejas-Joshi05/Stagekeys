@@ -1,5 +1,5 @@
 import { _electron as electron, expect, test, type Page } from '@playwright/test';
-import { addAnimation, chooseLayout } from './helpers';
+import { addAnimation } from './helpers';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -45,8 +45,6 @@ test('sound input hears a device in the editor and hands it to the stage for a s
   const win = await app.firstWindow();
   await win.getByTestId('new-deck').click();
   await expect(win.getByTestId('editor')).toBeVisible();
-  // This file tests the classic layout; studio.spec.ts tests the studio.
-  await chooseLayout(win, 'classic');
   await addAnimation(win, 'ascii-vignette');
 
   // Off until asked for.

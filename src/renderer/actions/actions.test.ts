@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ActionDispatcher } from './dispatcher';
 import { actionForKey, type KeyLike } from './shortcuts';
-import { ActionSchema, MAPPABLE_ACTIONS } from './types';
+import { ActionSchema } from './types';
 
 const key = (k: string, mods: Partial<KeyLike> = {}): KeyLike => ({
   key: k,
@@ -154,12 +154,5 @@ describe('help shortcut', () => {
     expect(actionForKey(press('F1'), 'editor')).toEqual({ type: 'view.toggleHelp' });
     expect(actionForKey(press('?'), 'show')).toBeNull();
     expect(actionForKey(press('F1'), 'show')).toBeNull();
-  });
-});
-
-describe('editor layout switch', () => {
-  it('is an action of its own that a mapping cannot point at', () => {
-    expect(ActionSchema.safeParse({ type: 'view.toggleLayout' }).success).toBe(true);
-    expect((MAPPABLE_ACTIONS as readonly string[]).includes('view.toggleLayout')).toBe(false);
   });
 });

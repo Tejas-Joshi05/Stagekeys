@@ -5,10 +5,9 @@ import path from 'node:path';
 import { addAnimation } from './helpers';
 
 /**
- * The studio layout, against the built app: it opens by default, each
- * workspace does its job (Design with the selection bar and the desk,
- * Controls with the controller, Sound with the music lane), choices are chips
- * rather than menus, and the layout switches to classic and back.
+ * The editor's workspaces, against the built app: each does its job (Design
+ * with the selection bar and the desk, Controls with the controller, Sound
+ * with the music lane), and choices are chips rather than menus.
  */
 
 let work = '';
@@ -52,7 +51,7 @@ async function clickWhiteKey(picture: Locator, whiteIndex: number): Promise<void
     );
 }
 
-test('the studio layout: design, controls, sound, and switching layouts', async () => {
+test('the editor: design, controls, sound, and the playable keys picture', async () => {
   const song = path.join(work, 'Opening theme.wav');
   await writeFile(song, silence());
   const env: Record<string, string> = {};
@@ -70,8 +69,7 @@ test('the studio layout: design, controls, sound, and switching layouts', async 
   });
   const win = await app.firstWindow();
   await win.getByTestId('new-deck').click();
-  const editor = win.getByTestId('editor');
-  await expect(editor).toHaveAttribute('data-layout', 'studio');
+  await expect(win.getByTestId('editor')).toBeVisible();
 
   // ── Design ────────────────────────────────────────────────────────────────
   // Nothing selected: the desk holds the slide's notes, name, song and layers.
@@ -124,13 +122,6 @@ test('the studio layout: design, controls, sound, and switching layouts', async 
   await expect(win.getByTestId('music-track')).toContainText('Opening theme.wav');
   await expect(win.getByTestId('lane-bar')).toContainText('Opening theme.wav');
 
-  // ── Switching layouts keeps everything ──────────────────────────────────
-  await win.getByTestId('layout-toggle').click();
-  await expect(editor).toHaveAttribute('data-layout', 'classic');
-  await expect(win.getByTestId('slide-thumb')).toHaveCount(2);
-  await win.getByTestId('layout-toggle').click();
-  await expect(editor).toHaveAttribute('data-layout', 'studio');
-
   // The keys picture plays like the real keys: C4 (mapped above to Next slide) moves on.
   await win.getByTestId('tab-design').click();
   await win.getByTestId('slide-thumb').first().click();
@@ -148,6 +139,6 @@ test('the studio layout: design, controls, sound, and switching layouts', async 
   await clickWhiteKey(win.getByTestId('keys-overlay'), 7);
   await expect.poll(() => stage.evaluate(() => window.__stagekeysStage?.slideIndex())).toBe(1);
   await stage.keyboard.press('Escape').catch(() => undefined);
-  await expect(win.getByTestId('editor')).toHaveAttribute('data-layout', 'studio');
+  await expect(win.getByTestId('editor')).toBeVisible();
   await app.close();
 });

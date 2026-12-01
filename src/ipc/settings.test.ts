@@ -72,14 +72,11 @@ describe('app settings', () => {
     expect(damaged.audioInput).toEqual(DEFAULT_SETTINGS.audioInput);
   });
 
-  it('opens the studio layout unless classic was chosen, and keeps the choice', () => {
-    expect(DEFAULT_SETTINGS.editor.layout).toBe('studio');
-    const old = parseSettings(JSON.stringify({ piano: { enabled: true } }));
-    expect(old.editor.layout).toBe('studio');
-    const classic = mergeSettings(DEFAULT_SETTINGS, { editor: { layout: 'classic' } });
-    expect(classic.editor.layout).toBe('classic');
-    expect(classic.piano).toEqual(DEFAULT_SETTINGS.piano);
-    expect(parseSettings(JSON.stringify(classic)).editor.layout).toBe('classic');
-    expect(SettingsPatchSchema.safeParse({ editor: { layout: 'tiles' } }).success).toBe(false);
+  it('drops the old editor layout choice from earlier versions', () => {
+    const old = parseSettings(
+      JSON.stringify({ piano: { enabled: true }, editor: { layout: 'classic' } }),
+    );
+    expect(old.piano.enabled).toBe(true);
+    expect(old).not.toHaveProperty('editor');
   });
 });

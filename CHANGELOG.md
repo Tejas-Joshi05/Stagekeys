@@ -4,6 +4,17 @@ Stagekeys follows semantic versioning. Deck files carry their own `schemaVersion
 
 ## 0.7.0 (unreleased)
 
+### One editor layout
+
+- **The classic layout is gone; the studio is the editor.** Everything the classic layout could do is in the studio: notes on the desk when nothing is selected, the music lane in Sound, position, align and order in the selection bar. The layout button, **View › Switch Editor Layout** and the `view.toggleLayout` action are removed, and the `editor.layout` setting is ignored if an old settings file still has it. See `docs/decisions/0011-one-editor-layout.md`.
+- "Follows …" on an animation's setting now brings the bindings card into view on the desk.
+
+### The ASCII garden's QR code is made of characters
+
+- **Each module is a character** (`# 8 @ M W`, drawn bold to fill its square) instead of a solid square, so the code looks like the rest of the garden.
+- **It is the size of the plant it replaces**, centred where the plant was, on a grid of its own. A long link no longer shrinks the plant's characters.
+- On a light slide the three corner squares and the small alignment square stay solid: phones find the code by them. Screenshots decode with jsQR and ZXing at every size tried, on light and dark slides. Still to try with a real phone in the room.
+
 ### Play the keys picture with the mouse
 
 - **Clicking the keys picture does what the real controller does.** In the editor and the presenter view, a click on a key, pad, knob, wheel or the pedal sends the same MIDI the MPK mini would, so mappings fire (C4 mapped to Next slide moves on), animations react and the piano plays. Hold for as long as the note should sound, slide across keys for a glissando, press lower on a key to play harder, drag knobs up and down, and the pitch wheel springs back.

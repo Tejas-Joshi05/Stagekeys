@@ -1,5 +1,4 @@
 export { Editor } from './Editor';
-export { StudioEditor } from './StudioEditor';
 export { copySelection, cutSelection, pasteClipboard } from './clipboard';
 export { previewSetParam, previewTrigger } from './editorCanvas';
 export { exportDeck } from './exporter';

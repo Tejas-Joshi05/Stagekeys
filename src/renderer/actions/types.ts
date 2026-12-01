@@ -67,8 +67,6 @@ export const ActionSchema = z.discriminatedUnion('type', [
   plain('view.toggleKeys'),
   /** Opens or closes the built-in help. Does nothing during a show. */
   plain('view.toggleHelp'),
-  /** Switches the editor between the studio and classic layouts. Does nothing during a show. */
-  plain('view.toggleLayout'),
   // Sound
   plain('audio.togglePiano'),
   /** Sound input (microphone or line in) for audio-reactive animations. */

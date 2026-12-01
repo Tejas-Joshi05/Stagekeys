@@ -1,5 +1,5 @@
 import { Particle, ParticleContainer, Rectangle } from 'pixi.js';
-import { encode } from 'uqr';
+import { encode, QrCodeDataType } from 'uqr';
 import { z } from 'zod';
 import { hexToNumber, isDarkColour } from '../../shared/util';
 import { PLANTS, plantImage, type PlantName } from '../art';
@@ -11,6 +11,7 @@ import {
   RAMP_MAX,
   sharedGlyphAtlas,
   SOLID,
+  ATLAS_FONT_PX,
   type GlyphAtlas,
 } from '../glyphs';
 
@@ -32,14 +33,19 @@ import {
  *     (bound to Wind by default) blows it about.
  *
  * With a link set, the plant can ripple into a QR code of it and back, the
- * same way it changes plant. The QR code is a hidden extra "plant" (index QR)
- * whose cells are solid squares, so a phone can scan it from the audience.
+ * same way it changes plant. The QR code is a hidden extra "plant" (index QR),
+ * the same size as the plant it replaces, made of heavy characters drawn as
+ * blocks so a phone can still scan it from the audience.
  */
 
-const CHARS = `${RAMP}v${SOLID}`;
+const CHARS = `${RAMP}v`;
+/** The QR code's characters: the heaviest of the ramp, each drawn to fill its cell. */
+export const QR_CHARS = '#8@MW';
 const BIRD_UP = RAMP.length; // 'v'
 const BIRD_FLAT = RAMP.indexOf('-');
-const QR_INK = RAMP.length + 1; // SOLID
+/** Glyph index of the first QR character; the others follow it, then the solid block. */
+const QR_INK = CHARS.length;
+const QR_SOLID = QR_INK + QR_CHARS.length;
 /** The plant index that stands for the QR code. */
 const QR = -1;
 const QR_PRESS = 'QR code and back';
@@ -124,9 +130,15 @@ interface Garden {
   /** The Plant setting last seen, to notice when it is changed in the editor. */
   plantParam: string;
   /** The link encoded once in setup, or null when there is none or it cannot be encoded. */
-  qrMatrix: boolean[][] | null;
-  /** The QR code laid out on the grid (QR_INK or 0 per cell), or null when it does not fit. */
-  qrCells: Uint8Array | null;
+  qrModules: QrModules | null;
+  /** The QR code on its own grid, or null when there is none or it does not fit. */
+  qr: QrGrid | null;
+  qrInk: ParticleContainer<Particle> | null;
+  qrMis: ParticleContainer<Particle> | null;
+  qrInkCells: Particle[];
+  qrMisCells: Particle[];
+  /** A still sample of the plant the QR code replaces, to measure it. */
+  qrScratch: Uint8Array;
   qrKey: string;
   /** The plant to return to when the QR code turns back. */
   plantBeforeQr: number;
@@ -140,76 +152,201 @@ function plantIndex(name: string): number {
   return i < 0 ? 0 : i;
 }
 
+/** A QR code's modules, row by row. */
+export interface QrModules {
+  /** True for a dark module. */
+  dark: boolean[][];
+  /** True for the eyes: the three corner squares and the smaller alignment squares a phone finds the code by. */
+  eye: boolean[][];
+}
+
 /** QR modules for a link, high error correction so passing ripples and the riso offset do not stop it scanning. */
-export function encodeLink(link: string): boolean[][] | null {
+export function encodeLink(link: string): QrModules | null {
   const text = link.trim();
   if (!text) return null;
   try {
-    return encode(text, { ecc: 'Q', border: 0 }).data;
+    const qr = encode(text, { ecc: 'Q', border: 0 });
+    return {
+      dark: qr.data,
+      eye: qr.types.map((row) =>
+        row.map((t) => t === QrCodeDataType.Position || t === QrCodeDataType.Alignment),
+      ),
+    };
   } catch {
     return null; // Too long for any QR version.
   }
 }
 
-/** The smallest quiet zone (in modules) a QR code is laid out with. Setup makes sure this always fits. */
+/** A rectangle, in cells of a grid or in pixels. */
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** The cells a sampled plant inks, or null when it inks none. */
+export function inkBounds(cells: Uint8Array, cols: number): Box | null {
+  let c0 = Infinity;
+  let r0 = Infinity;
+  let c1 = -1;
+  let r1 = -1;
+  for (let k = 0; k < cells.length; k++) {
+    if (!cells[k]) continue;
+    const c = k % cols;
+    const r = Math.floor(k / cols);
+    if (c < c0) c0 = c;
+    if (c > c1) c1 = c;
+    if (r < r0) r0 = r;
+    if (r > r1) r1 = r;
+  }
+  return c1 < 0 ? null : { x: c0, y: r0, w: c1 - c0 + 1, h: r1 - r0 + 1 };
+}
+
+/** The QR code's own grid: one character per module, quiet zone included. */
+export interface QrGrid {
+  /** Size of a module, and so of its character, in px. */
+  cell: number;
+  /** Modules per side, quiet zone included. */
+  n: number;
+  /** Quiet zone, in modules. */
+  quiet: number;
+  /** Top left corner in px. */
+  x0: number;
+  y0: number;
+  /** A QR glyph index or 0 per module, row by row. */
+  cells: Uint8Array;
+  /** All zeros: the grid showing nothing. */
+  blank: Uint8Array;
+}
+
+/** The smallest quiet zone, in modules. */
 export const QR_MIN_QUIET = 2;
 
 /**
- * Lays QR modules onto the glyph grid, centred, each module a whole number of
- * cells. Uses the standard 4-module quiet zone inside the plant's size if it
- * fits, then the whole box, then a 2-module zone. Light ink (on a dark slide)
- * inks the light modules and the quiet zone instead, so the code still reads
- * dark on light, which every phone scans. Null when it does not fit at all.
+ * Lays a QR code out as its own grid, one character per module: as big as
+ * `plant` (the plant it replaces, in px: its longer side) and centred on it,
+ * inside a `width` by `height` box. Its quiet zone (4 modules where they fit,
+ * at least 2) stays inside the box. Light ink (on a dark slide) inks the light
+ * modules and the quiet zone instead, so the code still reads dark on light,
+ * which every phone scans. Each inked module gets one of the QR characters,
+ * mixed but fixed, so the code holds still. Dark eyes are solid squares: the
+ * holes in characters there stop phones finding the code (light eyes on a
+ * dark slide scan fine as characters).
  */
 export function layoutQr(
-  matrix: readonly (readonly boolean[])[],
-  cols: number,
-  rows: number,
-  fit: number,
+  qr: QrModules,
+  width: number,
+  height: number,
+  plant: Box,
   lightInk: boolean,
-): Uint8Array | null {
-  const size = matrix.length;
-  const room = Math.min(cols, rows);
-  const tries: readonly (readonly [number, number])[] = [
-    [4, fit],
-    [4, 1],
-    [QR_MIN_QUIET, 1],
-  ];
-  let quiet = 0;
-  let k = 0;
-  for (const [q, f] of tries) {
-    const each = Math.floor(Math.floor(room * f) / (size + 2 * q));
-    if (each >= 1) {
-      quiet = q;
-      k = each;
-      break;
+): QrGrid | null {
+  const size = qr.dark.length;
+  const room = Math.min(width, height);
+  if (!size || room <= 0) return null;
+  const side = Math.min(Math.max(plant.w, plant.h), room);
+  // What shows is the modules, plus the quiet zone when that is inked.
+  let quiet = 4;
+  let cell = side / (size + (lightInk ? 8 : 0));
+  while (quiet > QR_MIN_QUIET && (size + 2 * quiet) * cell > room) {
+    quiet--;
+    cell = side / (size + (lightInk ? 2 * quiet : 0));
+  }
+  cell = Math.min(cell, room / (size + 2 * quiet));
+  const n = size + 2 * quiet;
+  const span = n * cell;
+  const place = (centre: number, length: number): number =>
+    Math.min(length - span, Math.max(0, Math.round(centre - span / 2)));
+  const cells = new Uint8Array(n * n);
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const dark = qr.dark[r - quiet]?.[c - quiet] ?? false;
+      if (dark === lightInk) continue;
+      cells[r * n + c] =
+        qr.eye[r - quiet]?.[c - quiet] && !lightInk
+          ? QR_SOLID
+          : QR_INK + Math.floor(hash(c, r, 29) * QR_CHARS.length);
     }
   }
-  if (!k || !size) return null;
-  const span = (size + 2 * quiet) * k;
-  const c0 = Math.floor((cols - span) / 2);
-  const r0 = Math.floor((rows - span) / 2);
-  const out = new Uint8Array(cols * rows);
-  for (let r = 0; r < span; r++) {
-    for (let c = 0; c < span; c++) {
-      const dark = matrix[Math.floor(r / k) - quiet]?.[Math.floor(c / k) - quiet] ?? false;
-      if (dark !== lightInk) out[(r0 + r) * cols + c0 + c] = QR_INK;
-    }
-  }
-  return out;
+  return {
+    cell,
+    n,
+    quiet,
+    x0: place(plant.x + plant.w / 2, width),
+    y0: place(plant.y + plant.h / 2, height),
+    cells,
+    blank: new Uint8Array(n * n),
+  };
 }
 
-/** Keeps the QR layout in step with the ink (its polarity) and the plant size. */
+/** One character per module of the QR grid, in both inks, replacing any from an earlier layout. */
+function placeQrParticles(s: Garden, p: Params): void {
+  const { qr, qrInk, qrMis, atlas } = s;
+  const empty = atlas?.glyphs[0];
+  if (!qrInk || !qrMis || !empty) return;
+  qrInk.removeParticles();
+  qrMis.removeParticles();
+  s.qrInkCells = [];
+  s.qrMisCells = [];
+  if (!qr) return;
+  // Characters fill their cell, so neighbours just touch.
+  const scale = (qr.cell * 1.08) / ATLAS_FONT_PX;
+  const ink = hexToNumber(p.inkColour);
+  const mis = hexToNumber(p.misColour);
+  for (let r = 0; r < qr.n; r++) {
+    for (let c = 0; c < qr.n; c++) {
+      const opts = {
+        texture: empty,
+        x: qr.x0 + (c + 0.5) * qr.cell,
+        y: qr.y0 + (r + 0.5) * qr.cell,
+        scaleX: scale,
+        scaleY: scale,
+        anchorX: 0.5,
+        anchorY: 0.5,
+        alpha: 0,
+      };
+      s.qrMisCells.push(qrMis.addParticle(new Particle({ ...opts, tint: mis })));
+      s.qrInkCells.push(qrInk.addParticle(new Particle({ ...opts, tint: ink })));
+    }
+  }
+  qrMis.position.set((1.6 * qr.cell) / 13, (1.2 * qr.cell) / 13);
+}
+
+/** Keeps the QR code in step with the ink (its polarity) and the plant it replaces. */
 function refreshQr(s: Garden, p: Params): void {
-  if (!s.qrMatrix) return;
+  if (!s.qrModules) return;
   const light = !isDarkColour(p.inkColour);
-  const key = `${light}|${p.fit}`;
+  const base = s.plant === QR ? s.plantBeforeQr : s.plant;
+  const loaded = ready(s, base);
+  const key = `${light}|${p.fit}|${base}|${loaded}`;
   if (key === s.qrKey) return;
   s.qrKey = key;
-  s.qrCells = layoutQr(s.qrMatrix, s.cols, s.rows, p.fit, light);
+  // Measure the plant standing still; before its art has loaded, the box it will fill.
+  let box: Box | null = null;
+  if (loaded) {
+    sample(s, base, 0, p, 0, 0, s.qrScratch, true);
+    const cells = inkBounds(s.qrScratch, s.cols);
+    if (cells) {
+      box = {
+        x: s.gx0 + cells.x * s.cell,
+        y: s.gy0 + cells.y * s.cell,
+        w: cells.w * s.cell,
+        h: cells.h * s.cell,
+      };
+    }
+  }
+  if (!box) {
+    const side = Math.min(s.W, s.H) * p.fit;
+    box = { x: (s.W - side) / 2, y: (s.H - side) / 2, w: side, h: side };
+  }
+  s.qr = layoutQr(s.qrModules, s.W, s.H, box, light);
+  placeQrParticles(s, p);
 }
 
-/** Draws plant `index` into the sampling canvas and writes a glyph index per cell into `out`. */
+/**
+ * Draws plant `index` into the sampling canvas and writes a glyph index per
+ * cell into `out`. `still` leaves out the sway and wind, to measure the plant.
+ */
 function sample(
   s: Garden,
   index: number,
@@ -218,13 +355,11 @@ function sample(
   boost: number,
   bend: number,
   out: Uint8Array,
+  still = false,
 ): void {
   out.fill(0);
-  if (index === QR) {
-    // Held still: no wind, lean or thicker ink, so it always scans.
-    if (s.qrCells) out.set(s.qrCells);
-    return;
-  }
+  // The QR code has a grid of its own: on the plant's grid it is nothing.
+  if (index === QR) return;
   const g = s.off;
   const name = PLANTS[index];
   const im = name ? plantImage(name) : null;
@@ -241,12 +376,13 @@ function sample(
   const scale = Math.min((s.W * p.fit) / iw, (s.H * p.fit) / ih);
   const w = iw * scale;
   const h = ih * scale;
-  const ang =
-    p.sway * (0.018 * Math.sin(t * 0.5) + 0.01 * Math.sin(t * 1.3)) +
-    // Kept small so a full gust plus full bend (about 12°) never pushes the plant out of its box.
-    s.wind * (0.04 + 0.03 * Math.sin(t * 2.1) + 0.015 * Math.sin(t * 5.3)) +
-    bend * 0.13;
-  const breathe = 1 + 0.008 * p.sway * Math.sin(t * 0.8);
+  const ang = still
+    ? 0
+    : p.sway * (0.018 * Math.sin(t * 0.5) + 0.01 * Math.sin(t * 1.3)) +
+      // Kept small so a full gust plus full bend (about 12°) never pushes the plant out of its box.
+      s.wind * (0.04 + 0.03 * Math.sin(t * 2.1) + 0.015 * Math.sin(t * 5.3)) +
+      bend * 0.13;
+  const breathe = still ? 1 : 1 + 0.008 * p.sway * Math.sin(t * 0.8);
   g.setTransform(k, 0, 0, k, -s.gx0 * k, -s.gy0 * k);
   g.translate(s.W / 2, s.H / 2 + h / 2);
   g.rotate(ang);
@@ -270,7 +406,7 @@ function sample(
 }
 
 function ready(s: Garden, index: number): boolean {
-  if (index === QR) return s.qrCells !== null;
+  if (index === QR) return s.qr !== null;
   const name = PLANTS[index];
   return !!name && !!plantImage(name);
 }
@@ -311,15 +447,40 @@ function applyPrint(s: Garden, p: Params): void {
   for (const q of s.inkCells) q.tint = ink;
   for (const q of s.misCells) q.tint = mis;
   for (const q of s.birdParticles) q.tint = ink;
+  for (const q of s.qrInkCells) q.tint = ink;
+  for (const q of s.qrMisCells) q.tint = mis;
+  if (s.qrInk && s.qrMis) {
+    // Not multiplied: where neighbouring characters overlap, multiply would print darker seams,
+    // and that unevenness inside a dark module is enough to stop a phone reading it.
+    s.qrInk.blendMode = p.print === 'glow on dark' ? 'add' : 'normal';
+    s.qrMis.blendMode = s.mis.blendMode;
+  }
 }
 
-/** Works out each cell's glyph for this moment and writes it to both inks. */
-function draw(s: Garden, t: number): void {
-  const n = s.cols * s.rows;
-  const ep = s.enterT >= 0 ? t - s.enterT : s.enterT === -1 ? -1 : 1e9;
-  const p = s.trans < 0 ? 1 : Math.min(1, (t - s.trans) / TRANS);
+/** A grid of characters: the plant's, or the QR code's. */
+interface GridView {
+  cols: number;
+  rows: number;
+  cell: number;
+  x0: number;
+  y0: number;
+  /** What it shows now, and what it showed before the change in progress. */
+  cur: Uint8Array;
+  prev: Uint8Array;
+  ink: readonly Particle[];
+  mis: readonly Particle[];
+}
+
+/**
+ * Works out each cell's glyph for this moment and writes it to both inks.
+ * `ep` is the time into the grow-in, `q` the progress of a plant change. Both
+ * grids time their ripples by position on the slide, so they move as one.
+ */
+function drawGrid(s: Garden, v: GridView, t: number, ep: number, q: number): void {
+  const { cols, rows, cell, x0, y0, cur, prev } = v;
+  const { W, H } = s;
+  const n = cols * rows;
   const step = Math.floor(t * 8);
-  const { cols, rows, cell, gx0, gy0, W, H, cur, prev } = s;
 
   // Grow-in: bounds of the plant, so it grows from its base, stem first.
   let gb = 0;
@@ -328,8 +489,8 @@ function draw(s: Garden, t: number): void {
   if (ep >= 0 && ep < ENTER) {
     for (let k = 0; k < n; k++) {
       if (!cur[k]) continue;
-      const y = gy0 + (Math.floor(k / cols) + 0.5) * cell;
-      const x = gx0 + ((k % cols) + 0.5) * cell;
+      const y = y0 + (Math.floor(k / cols) + 0.5) * cell;
+      const x = x0 + ((k % cols) + 0.5) * cell;
       if (y > gb) gb = y;
       if (y < gt) gt = y;
       gw = Math.max(gw, Math.abs(x - W / 2));
@@ -337,37 +498,37 @@ function draw(s: Garden, t: number): void {
   }
   const gh = Math.max(cell, gb - gt);
   const reach = Math.hypot(W, H);
-  const band = cell * 3.4;
+  const band = s.cell * 3.4;
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const k = r * cols + c;
-      const x = gx0 + (c + 0.5) * cell;
-      const y = gy0 + (r + 0.5) * cell;
+      const x = x0 + (c + 0.5) * cell;
+      const y = y0 + (r + 0.5) * cell;
       const ix = cur[k] ?? 0;
       let g = 0;
       if (ep === -1) {
         g = 0;
       } else if (ep < ENTER) {
         if (ix) {
-          let v = (gb - y) / gh;
-          v = v < 0 ? 0 : v > 1 ? 1 : v;
-          const u = Math.min(1, Math.abs(x - W / 2) / gw);
+          let u = (gb - y) / gh;
+          u = u < 0 ? 0 : u > 1 ? 1 : u;
+          const side = Math.min(1, Math.abs(x - W / 2) / gw);
           const tr =
-            0.1 + (ENTER - 0.6) * (v * 0.72 + u * 0.28 * (0.5 + 0.5 * v)) + hash(c, r, 5) * 0.12;
-          const q = (ep - tr) / 0.45;
-          g = q <= 0 ? 0 : q >= 1 ? ix : Math.max(1, Math.round(ix * ease3(q)));
+            0.1 + (ENTER - 0.6) * (u * 0.72 + side * 0.28 * (0.5 + 0.5 * u)) + hash(c, r, 5) * 0.12;
+          const e = (ep - tr) / 0.45;
+          g = e <= 0 ? 0 : e >= 1 ? ix : Math.max(1, Math.round(ix * ease3(e)));
         }
       } else if (s.trans >= 0) {
         // The website's plant change: a ripple from the centre, each cell
         // flickering before it lands on the next plant.
         const a = prev[k] ?? 0;
         if (a || ix) {
-          const rr = Math.hypot((c - cols / 2) / (cols / 2), (r - rows / 2) / (rows / 2)) / 1.42;
+          const rr = Math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)) / 1.42;
           const tc = 0.62 * (rr * 0.78 + hash(c, r, 3) * 0.22);
-          const q = (p - tc) / 0.26;
-          if (q <= 0) g = a;
-          else if (q >= 1) g = ix;
+          const e = (q - tc) / 0.26;
+          if (e <= 0) g = a;
+          else if (e >= 1) g = ix;
           else
             g =
               hash(c, r, 17) > 0.85 && (!a || !ix)
@@ -391,8 +552,8 @@ function draw(s: Garden, t: number): void {
         }
       }
 
-      const inkCell = s.inkCells[k];
-      const misCell = s.misCells[k];
+      const inkCell = v.ink[k];
+      const misCell = v.mis[k];
       if (!inkCell || !misCell) continue;
       const tex = s.atlas?.glyphs[g];
       if (g === 0 || !tex) {
@@ -406,11 +567,54 @@ function draw(s: Garden, t: number): void {
       }
     }
   }
+}
+
+/** Draws the plant grid and the QR grid for this moment. */
+function draw(s: Garden, t: number): void {
+  const ep = s.enterT >= 0 ? t - s.enterT : s.enterT === -1 ? -1 : 1e9;
+  const q = s.trans < 0 ? 1 : Math.min(1, (t - s.trans) / TRANS);
+  drawGrid(
+    s,
+    {
+      cols: s.cols,
+      rows: s.rows,
+      cell: s.cell,
+      x0: s.gx0,
+      y0: s.gy0,
+      cur: s.cur,
+      prev: s.prev,
+      ink: s.inkCells,
+      mis: s.misCells,
+    },
+    t,
+    ep,
+    q,
+  );
+  const qr = s.qr;
+  if (qr) {
+    drawGrid(
+      s,
+      {
+        cols: qr.n,
+        rows: qr.n,
+        cell: qr.cell,
+        x0: qr.x0,
+        y0: qr.y0,
+        cur: s.plant === QR ? qr.cells : qr.blank,
+        prev: s.trans >= 0 && s.prevPlant === QR ? qr.cells : qr.blank,
+        ink: s.qrInkCells,
+        mis: s.qrMisCells,
+      },
+      t,
+      ep,
+      q,
+    );
+  }
   if (ep >= ENTER && s.enterT >= 0) {
     s.enterT = -2;
     s.lastSwitch = t;
   }
-  if (p >= 1) s.trans = -1;
+  if (q >= 1) s.trans = -1;
 }
 
 /** A flock of 3-6 small 'v's crossing near the top every 10-18 seconds, flapping between v and -. */
@@ -472,7 +676,7 @@ export const asciiGarden = defineAnimation({
   inputs: ['trigger', 'velocity', 'heldNotes', 'pitchBend', 'cc'],
   defaultSize: { width: 1000, height: 900 },
   params: paramsSchema,
-  // Only the grid needs rebuilding (a link may need smaller cells to fit); everything else changes live.
+  // Only the grids need rebuilding (the QR code is encoded once); everything else changes live.
   rebuildOn: ['cellSize', 'qrLink'],
   // The website prints olive ink on cream paper; on a dark slide, cream ink glows instead.
   paramsFor: ({ dark }) =>
@@ -483,10 +687,7 @@ export const asciiGarden = defineAnimation({
     const W = ctx.width;
     const H = ctx.height;
     let cell = p.cellSize;
-    const qrMatrix = encodeLink(p.qrLink);
-    // A long link needs more cells than the glyph size allows: shrink them so the code always fits.
-    if (qrMatrix)
-      cell = Math.min(cell, Math.min(W, H) / (qrMatrix.length + 2 * QR_MIN_QUIET + 0.01));
+    const qrModules = encodeLink(p.qrLink);
     while ((W / cell) * (H / cell) > MAX_CELLS) cell *= 1.15;
     const cols = Math.max(1, Math.floor(W / cell));
     const rows = Math.max(1, Math.floor(H / cell));
@@ -519,15 +720,20 @@ export const asciiGarden = defineAnimation({
       nextFlock: 0,
       printKey: '',
       plantParam: p.plant,
-      qrMatrix,
-      qrCells: null,
+      qrModules,
+      qr: null,
+      qrInk: null,
+      qrMis: null,
+      qrInkCells: [],
+      qrMisCells: [],
+      qrScratch: new Uint8Array(cols * rows),
       qrKey: '',
       plantBeforeQr: plantIndex(p.plant),
       qrAutoDone: false,
     };
 
     // Shared and kept for the app's lifetime; see sharedGlyphAtlas.
-    s.atlas = sharedGlyphAtlas(CHARS, 'IBM Plex Mono');
+    s.atlas = sharedGlyphAtlas(CHARS, 'IBM Plex Mono', 500, `${QR_CHARS}${SOLID}`);
     if (!s.atlas) return s; // No DOM (unit tests): an inert garden.
     const canvas = document.createElement('canvas');
     canvas.width = cols * SS;
@@ -550,6 +756,8 @@ export const asciiGarden = defineAnimation({
     };
     s.mis = make();
     s.ink = make();
+    s.qrMis = make();
+    s.qrInk = make();
     // Off register by about a pixel and a half at the website's 13px cell.
     s.mis.position.set((1.6 * cell) / 13, (1.2 * cell) / 13);
     const scale = (cell * 1.04) / 48;
@@ -585,7 +793,7 @@ export const asciiGarden = defineAnimation({
         ),
       );
     }
-    ctx.root.addChild(s.mis, s.ink);
+    ctx.root.addChild(s.mis, s.qrMis, s.ink, s.qrInk);
     applyPrint(s, p);
     return s;
   },
@@ -677,7 +885,7 @@ export const asciiGarden = defineAnimation({
     s.flock = null;
     applyPrint(s, p);
     refreshQr(s, p);
-    if (endsOnQr(p) && s.qrCells) s.plant = QR;
+    if (endsOnQr(p) && s.qr) s.plant = QR;
     sample(s, s.plant, 0, p, 0, 0, s.cur);
     draw(s, 0);
     for (const b of s.birdParticles) b.alpha = 0;
