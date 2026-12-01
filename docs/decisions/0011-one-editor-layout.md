@@ -4,7 +4,7 @@ Date: 2026-12-01
 
 ## Context
 
-0.7.0 added the studio layout beside the classic one (`0010-studio-layout.md`), keeping classic until the studio had proven itself. Tejas has used the studio and asked for the old layout to go.
+The 0.8.0 development builds added the studio layout beside the classic one (`0010-studio-layout.md`), keeping classic until the studio had proven itself. Tejas has used the studio and asked for the old layout to go.
 
 ## Decision
 

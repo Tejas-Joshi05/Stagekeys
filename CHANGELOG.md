@@ -2,18 +2,21 @@
 
 Stagekeys follows semantic versioning. Deck files carry their own `schemaVersion`.
 
-## 0.7.0 (unreleased)
+## 0.8.0 (2026-12-01)
 
-### One editor layout
+### A new editor
 
-- **The classic layout is gone; the studio is the editor.** Everything the classic layout could do is in the studio: notes on the desk when nothing is selected, the music lane in Sound, position, align and order in the selection bar. The layout button, **View › Switch Editor Layout** and the `view.toggleLayout` action are removed, and the `editor.layout` setting is ignored if an old settings file still has it. See `docs/decisions/0011-one-editor-layout.md`.
-- "Follows …" on an animation's setting now brings the bindings card into view on the desk.
+The editor is rebuilt around three workspaces. Everything it could do before is still here; it has moved to where you would look for it. See `docs/decisions/0009-editor-layout.md`, `0010-studio-layout.md` and `0011-one-editor-layout.md`.
 
-### The ASCII garden's QR code is made of characters
-
-- **Each module is a character** (`# 8 @ M W`, drawn bold to fill its square) instead of a solid square, so the code looks like the rest of the garden.
-- **It is the size of the plant it replaces**, centred where the plant was, on a grid of its own. A long link no longer shrinks the plant's characters.
-- On a light slide the three corner squares and the small alignment square stay solid: phones find the code by them. Screenshots decode with jsQR and ZXing at every size tried, on light and dark slides. Still to try with a real phone in the room.
+- **Three workspaces across the top**, each with the whole window: **Design** (what is on the slide), **Controls** (what your hands do: **What controls do** and **Keyboard setup**) and **Sound** (what the room hears). The slide list stays on the left in all three.
+- **Design: the slide, then a selection bar, then the desk.** The bar holds the selected thing's name, Test, position, size, rotation and opacity, and align, order, lock, hide, duplicate and delete as small buttons. The desk lays its settings out as cards side by side, so an animation's look, what drives it and its bindings are all in view at once; "Follows …" on a setting brings its bindings card into view. An arrow shows when more cards are off to the side. With nothing selected the desk is the slide: speaker notes, name and background, song, layers. The desk's height can be dragged.
+- **Fewer menus.** Choices with a few short options are chips (plant, ink, key press, weight, align, what drives a binding); a few long options are a list. Only long lists stay as menus.
+- **An animation browser** replaces the dropdown: a grid of every animation under Artwork, Answers your playing, Explain and reveal, or Follows sound, with a search. Each animation now declares its heading, so new ones file themselves.
+- **A grouped top bar**: the deck (title, save status, **File** with new, open, save, save as and the exports), the workspaces, your rig (MIDI status, which opens Keyboard setup; piano; sound input; keys picture; help), and the show. The audience screen and talk length moved into the screen button beside Rehearse.
+- **Controls** puts the controller picture large, with the mapping editor and lists beside it.
+- **The music lane**: **Sound** lays the deck's songs out across the slides, each slide's picture at the head of its column, from the slide that starts each song to the last it plays on, the way the stage plays them. It is where loops and tracks will go.
+- Riso blue now marks what the room hears (the lane, the ♪ on thumbnails). Animation setting headings are in sentence case.
+- If you tried the 0.8 development builds: the classic layout (one panel on the right) and its switch (`view.toggleLayout`, the `editor.layout` setting) are gone. An old settings file that still has the setting loads as normal.
 
 ### Play the keys picture with the mouse
 
@@ -21,39 +24,21 @@ Stagekeys follows semantic versioning. Deck files carry their own `schemaVersion
 - **A backup on stage.** In the presenter view the clicks go to the show, so a dead cable no longer stops the talk.
 - On by default; **Click it to play, like the real keys** under Controls › Keyboard setup turns it off. Keys go out on channel 1 and pads on the pad channel.
 
-### The studio layout
+### ASCII garden: a QR code
 
-A second way to lay the editor out, and now the default. The classic layout is one click away (the layout button beside ?, or View › Switch Editor Layout) and is unchanged. Both edit the same deck in the same way. See `docs/decisions/0010-studio-layout.md`.
+- **The plant can ripple into a QR code** of a link you type, with the same ripple as a plant change, so the last slide can hand the audience your website. A key press (choose "QR code and back") turns it into the code and back again, or it can turn by itself a few seconds after the plant has grown.
+- **Made of characters** (`# 8 @ M W`, drawn bold to fill their squares), **the size of the plant it replaces** and centred where the plant was. On a light slide the three corner squares and the small alignment square are solid, because phones find the code by them.
+- Held still and always dark on light, with high error correction. On dark slides the light squares are inked instead. Thumbnails and the PDF export show the code when the slide ends on it.
+- Screenshots decode with jsQR and ZXing at every size tried, on light and dark slides, with short and long links. Still to try with a real phone in the room.
+- New dependency: `uqr`, a small QR encoder.
 
-- **Three workspaces across the top**, each with the whole window: **Design**, **Controls** and **Sound**. The slide list stays on the left in all three.
-- **Design: the slide, then a selection bar, then the desk.** The bar holds the selected thing's name, Test, position, size, rotation and opacity, and align, order, lock, hide, duplicate and delete as small buttons. The desk lays its settings out as cards side by side, so an animation's look, what drives it and its bindings are all in view at once. An arrow shows when more cards are off to the side. With nothing selected the desk is the slide: notes, name and background, song, layers. The desk's height can be dragged.
-- **Fewer menus.** Choices with a few short options are chips (plant, ink, key press, weight, align, what drives a binding); a few long options are a list. Only long lists stay as menus.
-- **Controls** puts the controller picture large, with the mapping editor and lists beside it. **Sound** shows the music lane large, with each slide's picture, above the music, piano and sound input cards.
-- The animation browser opens as a grid of cards.
-- The layout is an app setting (`settings.json`), switched with a new action, `view.toggleLayout`.
-
-### A clearer editor
-
-Everything is still here; it has moved to where you would look for it. See `docs/decisions/0009-editor-layout.md`.
-
-- **One question per tab on the right.** **Design**: what is on the slide (was Properties). **Controls**: what your hands do, with **What controls do** (was Mapping) and **Keyboard setup** (the MIDI device, keys picture, teaching your MPK mini, and the monitor). **Sound**: what the room hears: this slide's music, piano sound and sound input (were in Properties and MIDI & sound).
-- **A selected element has Look, Keys & sound, and Layout.** An animation's own settings, what drives it (which keys, a mapped key, settings that follow playing or sound) and where it sits are no longer one long scroll. Keys & sound shows how many settings follow playing or sound; "Follows …" in Look jumps there.
-- **An animation browser** replaces the dropdown: every animation under Artwork, Answers your playing, Explain and reveal, or Follows sound, with a search. Each animation now declares its heading, so new ones file themselves.
-- **The top bar is grouped**: the deck (title, save status, **File** with new, open, save, save as and the exports), undo and redo, what you can add, your rig (MIDI status, which opens Keyboard setup; piano; sound input; keys picture; help), and the show. The audience screen and talk length moved into the screen button beside Rehearse. On the smallest window everything fits on one row.
-- **A music lane under the slide**: next to Notes, **Music** lays the deck's songs out across the slides, from the slide that starts each one to the last it plays on, the way the stage plays them. It is where loops and tracks will go.
-- Riso blue now marks what the room hears (the lane, the ♪ on thumbnails). Animation setting headings are in sentence case.
+## 0.7.0 (2026-11-16)
 
 ### New animation: Sheet music
 
 - **What you play, written on a stave.** Every key lands as a note at the right-hand edge and drifts left, like a score being printed as it is played; a held key draws a line for as long as it is held. Treble, bass or both staves, in any of twelve major keys, with the key signature drawn and accidentals only where the key needs them (in F sharp major, an F key is written as E sharp).
 - **A set of notes.** Type a phrase (`F#4 G#4 A#4 B4 C#5`) and it waits on the stave; each note fills in when you play it, in any octave, or on any key if you prefer. Letter names can sit under the notes, and the presenter view counts them.
 - The clef signs come from a system font (Apple Symbols on macOS). Not checked on Windows.
-
-### ASCII garden: a QR code
-
-- **The plant can ripple into a QR code** of a link you type, with the same ripple as a plant change, so the last slide can hand the audience your website. A key press (choose "QR code and back") turns it into the code and back again, or it can turn by itself a few seconds after the plant has grown.
-- Drawn in solid squares, held still and always dark on light, with high error correction, so phones scan it from the room. On dark slides the light squares are inked instead. Thumbnails and the PDF export show the code when the slide ends on it.
-- New dependency: `uqr`, a small QR encoder.
 
 ### Step sequence
 

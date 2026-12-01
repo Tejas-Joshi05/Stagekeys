@@ -2,7 +2,7 @@
 
 Stagekeys is a slide editor and presenter that you play from a MIDI keyboard. Keys, pads, knobs and chords change slides and drive animations; a song or a microphone can drive them too. This guide covers everything the app does and how to use it.
 
-It describes version 0.7.0. It is updated whenever a feature is added or changed. The same essentials are inside the app: press **?** (or F1, or the **?** button in the top bar).
+It describes version 0.8.0. It is updated whenever a feature is added or changed. The same essentials are inside the app: press **?** (or F1, or the **?** button in the top bar).
 
 The app is built and tested on macOS with an Akai MPK mini. It should run on Windows (use Ctrl where this guide says ⌘), but that has not been tested.
 
@@ -33,7 +33,7 @@ The app is built and tested on macOS with an Akai MPK mini. It should run on Win
 
 ## The editor
 
-Three workspaces across the top, each using the whole window, and the settings of whatever is selected laid out as cards under the slide. (Earlier versions also had a classic layout with one panel on the right; it was removed in 0.7.0.)
+Three workspaces across the top, each using the whole window, and the settings of whatever is selected laid out as cards under the slide. (Earlier versions also had a classic layout with one panel on the right; it was removed before 0.8.0 shipped.)
 
 - **Top bar**: the deck (title, save status, **File**) on the left; the three workspaces in the middle; your rig (MIDI status, piano sound, sound input, keys picture), help and the show (screen button, **Rehearse**, **Present**) on the right. On a narrow window some labels hide and MIDI status shows only its dot.
 - **Slide list** on the left in every workspace: click a slide to edit it, drag to reorder, double-click a name to rename. Between the slides are the transitions. **+ Slide**, **Duplicate** and **Delete** are at the bottom.
