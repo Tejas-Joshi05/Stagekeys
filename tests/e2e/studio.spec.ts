@@ -1,4 +1,4 @@
-import { _electron as electron, expect, test } from '@playwright/test';
+import { _electron as electron, expect, test, type Locator } from '@playwright/test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -37,6 +37,19 @@ function silence(rate = 8000): Buffer {
   header.write('data', 36);
   header.writeUInt32LE(data.length, 40);
   return Buffer.concat([header, data]);
+}
+
+/** Clicks a white key of the keys picture (0 = its lowest C), low on the key like a firm press. */
+async function clickWhiteKey(picture: Locator, whiteIndex: number): Promise<void> {
+  const box = await picture.boundingBox();
+  if (!box) throw new Error('the keys picture is not on screen');
+  const keyWidth = (300 - 16) / 15;
+  await picture
+    .page()
+    .mouse.click(
+      box.x + (box.width * (8 + (whiteIndex + 0.5) * keyWidth)) / 300,
+      box.y + (box.height * 100) / 118,
+    );
 }
 
 test('the studio layout: design, controls, sound, and switching layouts', async () => {
@@ -118,13 +131,22 @@ test('the studio layout: design, controls, sound, and switching layouts', async 
   await win.getByTestId('layout-toggle').click();
   await expect(editor).toHaveAttribute('data-layout', 'studio');
 
-  // Rehearse from the studio and come back to it.
+  // The keys picture plays like the real keys: C4 (mapped above to Next slide) moves on.
   await win.getByTestId('tab-design').click();
+  await win.getByTestId('slide-thumb').first().click();
+  await clickWhiteKey(win.getByTestId('keys-overlay'), 7);
+  await expect(win.getByTestId('slide-thumb').nth(1)).toHaveClass(/selected/);
+
+  // Rehearse from the studio; the presenter view's picture plays on the stage.
+  await win.getByTestId('slide-thumb').first().click();
   const stagePromise = app.waitForEvent('window');
   await win.getByTestId('rehearse').click();
   const stage = await stagePromise;
   await stage.waitForFunction(() => window.__stagekeysStage !== undefined);
   await expect(win.getByTestId('presenter-view')).toBeVisible();
+  expect(await stage.evaluate(() => window.__stagekeysStage?.slideIndex())).toBe(0);
+  await clickWhiteKey(win.getByTestId('keys-overlay'), 7);
+  await expect.poll(() => stage.evaluate(() => window.__stagekeysStage?.slideIndex())).toBe(1);
   await stage.keyboard.press('Escape').catch(() => undefined);
   await expect(win.getByTestId('editor')).toHaveAttribute('data-layout', 'studio');
   await app.close();

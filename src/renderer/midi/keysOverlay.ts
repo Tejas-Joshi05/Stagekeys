@@ -7,6 +7,123 @@ import type { MidiInputState } from './inputState';
 export const OVERLAY_W = 300;
 export const OVERLAY_H = 118;
 
+// Where everything sits, in drawing units. Drawing and clicking both use these.
+const WHEEL_Y = 9;
+const WHEEL_H = 40;
+const WHEEL_W = 9;
+const PITCH_X = 10;
+const MOD_X = 23;
+const PEDAL = { x: 21, y: 54, r: 2.4 };
+const PAD = { x: 42, y: 8, w: 27, h: 19, dx: 30, dy: 22 };
+const KNOB = { x: 180, y: 17, r: 8.5, dx: 29, dy: 22 };
+const KEYS = { x: 8, y: 60, h: 50 };
+
+/** The keys channel when the picture is played with the mouse; the MPK mini sends keys on 1. */
+export const KEYS_CHANNEL = 1;
+
+/** What a click on the picture landed on, with what the position under the pointer means. */
+export type OverlayHit =
+  | { kind: 'key'; note: number; velocity: number }
+  | { kind: 'pad'; index: number; note: number; velocity: number }
+  | { kind: 'knob'; index: number; cc: number }
+  | { kind: 'pitch'; value: number }
+  | { kind: 'mod'; value: number }
+  | { kind: 'sustain' };
+
+const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
+
+/** Lower on a key or pad is harder, as on a real key: 40 at the top edge to 127 at the bottom. */
+function velocityAt(y: number, top: number, height: number): number {
+  return Math.round(clamp(40 + 87 * ((y - top) / height), 1, 127));
+}
+
+/** Pitch bend for a point on the wheel: -1 at the bottom, 0 in the middle, 1 at the top. */
+export function pitchAt(y: number): number {
+  return clamp((WHEEL_Y + WHEEL_H / 2 - y) / (WHEEL_H / 2 - 3), -1, 1);
+}
+
+/** Mod wheel position (0..127) for a point on it: empty at the bottom, full at the top. */
+export function modAt(y: number): number {
+  return Math.round(clamp(1 - (y - WHEEL_Y - 1) / (WHEEL_H - 2), 0, 1) * 127);
+}
+
+/**
+ * What is under a point of the picture, in drawing units (0..OVERLAY_W across).
+ * `low` is the lowest key the picture is showing. Black keys sit over white
+ * ones, so they are tried first.
+ */
+export function overlayHit(
+  x: number,
+  y: number,
+  profile: ControllerProfile,
+  low: number,
+): OverlayHit | null {
+  if (
+    x >= PITCH_X - 2 &&
+    x <= PITCH_X + WHEEL_W + 1 &&
+    y >= WHEEL_Y - 2 &&
+    y <= WHEEL_Y + WHEEL_H + 2
+  )
+    return { kind: 'pitch', value: pitchAt(y) };
+  if (x >= MOD_X - 1 && x <= MOD_X + WHEEL_W + 2 && y >= WHEEL_Y - 2 && y <= WHEEL_Y + WHEEL_H + 2)
+    return { kind: 'mod', value: modAt(y) };
+  if (Math.hypot(x - PEDAL.x, y - PEDAL.y) <= 6) return { kind: 'sustain' };
+  for (let i = 0; i < 8; i++) {
+    const px = PAD.x + (i % 4) * PAD.dx;
+    const py = PAD.y + (i < 4 ? 1 : 0) * PAD.dy;
+    if (x >= px && x <= px + PAD.w && y >= py && y <= py + PAD.h) {
+      const note = profile.padNotes[i] ?? 36 + i;
+      return { kind: 'pad', index: i, note, velocity: velocityAt(y, py, PAD.h) };
+    }
+  }
+  for (let i = 0; i < 8; i++) {
+    const cx = KNOB.x + (i % 4) * KNOB.dx;
+    const cy = KNOB.y + Math.floor(i / 4) * KNOB.dy;
+    const cc = profile.knobCCs[i];
+    if (cc !== undefined && Math.hypot(x - cx, y - cy) <= KNOB.r + 3)
+      return { kind: 'knob', index: i, cc };
+  }
+  if (y < KEYS.y || y > KEYS.y + KEYS.h) return null;
+  const { whites, blacks } = keyLayout(low);
+  const kw = (OVERLAY_W - 2 * KEYS.x) / whites.length;
+  if (y <= KEYS.y + KEYS.h * 0.6) {
+    for (const b of blacks) {
+      const bx = KEYS.x + b.afterWhite * kw - kw * 0.3;
+      if (x >= bx && x <= bx + kw * 0.6)
+        return { kind: 'key', note: b.note, velocity: velocityAt(y, KEYS.y, KEYS.h * 0.6) };
+    }
+  }
+  const i = Math.floor((x - KEYS.x) / kw);
+  const note = whites[i];
+  if (note === undefined) return null;
+  return { kind: 'key', note, velocity: velocityAt(y, KEYS.y, KEYS.h) };
+}
+
+/** MIDI bytes for the messages the picture sends. Channels are 1..16. */
+export const midiBytes = {
+  noteOn: (channel: number, note: number, velocity: number): number[] => [
+    0x90 | ((channel - 1) & 15),
+    note & 127,
+    clamp(Math.round(velocity), 1, 127),
+  ],
+  noteOff: (channel: number, note: number): number[] => [
+    0x80 | ((channel - 1) & 15),
+    note & 127,
+    0,
+  ],
+  cc: (channel: number, controller: number, value: number): number[] => [
+    0xb0 | ((channel - 1) & 15),
+    controller & 127,
+    clamp(Math.round(value), 0, 127),
+  ],
+  /** -1..1, the same scale the parser reads back. */
+  pitchBend: (channel: number, value: number): number[] => {
+    const v = clamp(value, -1, 1);
+    const raw = Math.round(8192 + (v >= 0 ? v * 8191 : v * 8192));
+    return [0xe0 | ((channel - 1) & 15), raw & 127, (raw >> 7) & 127];
+  },
+};
+
 const INK = {
   body: 'rgba(30, 24, 21, 0.9)',
   edge: 'rgba(243, 237, 228, 0.14)',
@@ -46,6 +163,8 @@ export class KeysOverlay {
   private profileDrawn: ControllerProfile | null = null;
   private cssWidth = 0;
   private dpr = 1;
+  /** The lowest key drawn last, so a click lands on the key that is on screen. */
+  private low = 48;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -87,6 +206,18 @@ export class KeysOverlay {
     this.raf = 0;
   }
 
+  /** What is under a point given in CSS pixels from the picture's top-left corner. */
+  hitAt(cssX: number, cssY: number, profile: ControllerProfile): OverlayHit | null {
+    if (this.cssWidth <= 0) return null;
+    const k = OVERLAY_W / this.cssWidth;
+    return overlayHit(cssX * k, cssY * k, profile, this.low);
+  }
+
+  /** Converts a CSS-pixel height into drawing units (for dragging knobs). */
+  toUnits(cssPixels: number): number {
+    return this.cssWidth > 0 ? (cssPixels * OVERLAY_W) / this.cssWidth : cssPixels;
+  }
+
   private draw(profile: ControllerProfile): void {
     const g = this.canvas.getContext('2d');
     if (!g || this.canvas.width === 0) return;
@@ -104,10 +235,10 @@ export class KeysOverlay {
     g.stroke();
 
     // Wheels: pitch (centre mark moves) and mod (fills up).
-    const wheelY = 9;
-    const wheelH = 40;
-    for (const [i, x] of [10, 23].entries()) {
-      roundRect(g, x, wheelY, 9, wheelH, 3);
+    const wheelY = WHEEL_Y;
+    const wheelH = WHEEL_H;
+    for (const [i, x] of [PITCH_X, MOD_X].entries()) {
+      roundRect(g, x, wheelY, WHEEL_W, wheelH, 3);
       g.fillStyle = INK.wheel;
       g.fill();
       if (i === 0) {
@@ -124,7 +255,7 @@ export class KeysOverlay {
     }
     // Sustain pedal.
     g.beginPath();
-    g.arc(21, 54, 2.4, 0, Math.PI * 2);
+    g.arc(PEDAL.x, PEDAL.y, PEDAL.r, 0, Math.PI * 2);
     g.fillStyle = input.sustain ? INK.held : INK.knob;
     g.fill();
 
@@ -138,9 +269,9 @@ export class KeysOverlay {
     for (let i = 0; i < 8; i++) {
       const col = i % 4;
       const row = i < 4 ? 1 : 0;
-      const x = 42 + col * 30;
-      const y = 8 + row * 22;
-      roundRect(g, x, y, 27, 19, 3);
+      const x = PAD.x + col * PAD.dx;
+      const y = PAD.y + row * PAD.dy;
+      roundRect(g, x, y, PAD.w, PAD.h, 3);
       const v = lit.get(i);
       g.fillStyle = INK.pad;
       g.fill();
@@ -154,10 +285,10 @@ export class KeysOverlay {
 
     // Knobs: two rows of four, indicator from -135° to +135°.
     for (let i = 0; i < 8; i++) {
-      const cx = 180 + (i % 4) * 29;
-      const cy = 17 + Math.floor(i / 4) * 22;
+      const cx = KNOB.x + (i % 4) * KNOB.dx;
+      const cy = KNOB.y + Math.floor(i / 4) * KNOB.dy;
       g.beginPath();
-      g.arc(cx, cy, 8.5, 0, Math.PI * 2);
+      g.arc(cx, cy, KNOB.r, 0, Math.PI * 2);
       g.fillStyle = INK.knob;
       g.fill();
       const cc = profile.knobCCs[i] ?? -1;
@@ -177,11 +308,12 @@ export class KeysOverlay {
       (n) => input.heldChannel.get(n) !== profile.padChannel,
     );
     const low = keysWindow(profile.keysLow, keyHeld);
+    this.low = low;
     const { whites, blacks } = keyLayout(low);
-    const kx = 8;
-    const ky = 60;
-    const kw = (OVERLAY_W - 16) / whites.length;
-    const kh = 50;
+    const kx = KEYS.x;
+    const ky = KEYS.y;
+    const kw = (OVERLAY_W - 2 * KEYS.x) / whites.length;
+    const kh = KEYS.h;
     whites.forEach((note, i) => {
       const held = input.held.has(note) && input.heldChannel.get(note) !== profile.padChannel;
       g.fillStyle = held ? INK.held : INK.white;

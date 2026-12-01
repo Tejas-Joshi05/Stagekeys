@@ -251,6 +251,7 @@ Only the window running the show listens: the editor while editing, the audience
 
 - **Piano sound** (Sound tab, top bar, ⇧⌘P): the keyboard plays a piano through the computer. Three sounds: Felt, Grand, Electric. **Volume** goes up to 200%: above 100% it gets louder without distorting, which helps on a laptop's speakers or a quiet input on the venue desk. Keys that do something (such as next slide) can stay silent, and pads can play notes too.
 - **Keys picture** (Controls › Keyboard setup, top bar, ⇧⌘K): a small picture of the controller that lights up as you play. It can be shown in the editor and presenter view, on the audience screen, or both, in any corner.
+- **Play the keys picture with the mouse.** In the editor and the presenter view, clicking the picture does exactly what the real controller does: a key or pad you map to **Next slide** moves on, animations react, the piano plays, and in Controls a click chooses that control. Keys and pads sound while you hold the button; slide across them for a glissando. Lower on a key plays harder. Drag a knob up or down to turn it; drag along the mod wheel, or the pitch wheel (which springs back when you let go); click the pedal to hold it down and again to let go. In the presenter view the clicks go to the show on the audience screen, so if the controller fails mid-talk you can carry on from the picture. Keys are sent on channel 1 and pads on your pad channel, as on an MPK mini. Untick **Click it to play, like the real keys** under Controls › Keyboard setup › Keys picture to make it a picture only.
 - **Your MPK mini** (Controls › Keyboard setup): if the picture lights the wrong pad or knob, use **Teach the pads** and **Teach the knobs**, and set the pad channel and where the keys start.
 
 ## Presenting
@@ -265,6 +266,7 @@ When a show starts, the audience screen prepares every slide for a moment, then 
 - **Reveal counter** on slides with a Text reveal or Step sequence: "revealed 2 of 5".
 - **On this slide**: what each pad, key, knob and chord does on the slide being shown.
 - MIDI status, the sound input meter, the music playing on stage, and switches for music, the keys picture, piano and sound input.
+- The keys picture plays the show when clicked, exactly like the controller (see [Piano sound and the keys picture](#piano-sound-and-the-keys-picture)).
 - Quiet notices if something needs attention: no keyboard connected, sound-reactive slides with sound input off, mappings that point at things that no longer exist. They never stop the show.
 
 During a show nothing opens a dialog or steals focus. If an animation fails, it is skipped and the show carries on. If the audience window is lost, it reloads on the same slide.

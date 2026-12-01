@@ -419,3 +419,15 @@ describe('ASCII transitions', () => {
     expect(glyphGrid(1920, 1080, Number.NaN).cell).toBe(40);
   });
 });
+
+describe('the keys picture in the presenter view', () => {
+  it('reaches the stage only as a channel message', () => {
+    const ok = (bytes: number[]): boolean =>
+      ControlMessageSchema.safeParse({ t: 'midi', bytes }).success;
+    expect(ok([0x90, 60, 100])).toBe(true);
+    expect(ok([0xe0, 0, 64])).toBe(true);
+    expect(ok([0xf0, 1, 2])).toBe(false);
+    expect(ok([0x90, 60])).toBe(false);
+    expect(ok([0x90, 300, 1])).toBe(false);
+  });
+});

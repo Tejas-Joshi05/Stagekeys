@@ -40,6 +40,8 @@ export const KeysOverlaySchema = z.object({
   /** The same picture on the audience screen. */
   stage: z.boolean().default(false),
   corner: z.enum(['bottom-right', 'bottom-left', 'top-right', 'top-left']).default('bottom-right'),
+  /** Clicking the picture in the editor and presenter view plays it like the real controller. */
+  playable: z.boolean().default(true),
 });
 
 /**

@@ -29,3 +29,4 @@ export {
 } from './controller';
 export { KeysOverlay, OVERLAY_H, OVERLAY_W } from './keysOverlay';
 export { KeysOverlayView } from './KeysOverlayView';
+export { type MidiSend } from './overlayPlayer';

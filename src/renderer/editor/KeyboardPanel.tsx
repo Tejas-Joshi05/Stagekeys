@@ -127,7 +127,12 @@ function KeysPictureSetup() {
   const overlay = useSettings((s) => s.keysOverlay);
   return (
     <Section title="Keys picture">
-      <KeysOverlayView input={midi.input} width={296} className="preview" />
+      <KeysOverlayView
+        input={midi.input}
+        width={296}
+        className="preview"
+        onPlay={(bytes) => midi.inject(bytes)}
+      />
       <p className="hint">
         A small MPK mini that lights up as you play. Toggle it with ⇧⌘K, or K during a show.
       </p>
@@ -140,6 +145,11 @@ function KeysPictureSetup() {
         label="Show on the audience screen"
         value={overlay.stage}
         onChange={(stage) => updateSettings({ keysOverlay: { stage } })}
+      />
+      <CheckField
+        label="Click it to play, like the real keys"
+        value={overlay.playable}
+        onChange={(playable) => updateSettings({ keysOverlay: { playable } })}
       />
       <SelectField
         label="Corner"

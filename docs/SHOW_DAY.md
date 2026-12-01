@@ -16,7 +16,7 @@ What to do so the talk runs without surprises. Stagekeys guards against crashes 
 
 1. Turn on **Do Not Disturb** and quit other apps (notifications and other apps are the one thing Stagekeys cannot block).
 2. Connect the projector **before** pressing Present, and check the screen button beside Rehearse shows it.
-3. Plug in the MPK mini and check the top bar says **MIDI connected** (on a narrow window, a lit dot).
+3. Plug in the MPK mini and check the top bar says **MIDI connected** (on a narrow window, a lit dot). If it ever drops out mid-talk, the keys picture in the presenter view plays the show when clicked: the key you mapped to Next slide still works there.
 4. Press **Present**. The stage prepares every slide for about half a second (images decoded, shaders ready), then shows the first slide.
 5. If slides react to sound, check the meter in the **Sound** tab moves when you speak. A louder room needs a stiffer sensitivity than your desk did; a knob mapped to "Set sound sensitivity" lets you change it mid-talk.
 6. If sound should come from the venue speakers, choose the output in macOS Sound settings before presenting. Slide music and the piano both go to that output. Play the music slide in a rehearsal at the venue to set the level with the sound desk.

@@ -4,6 +4,12 @@ Stagekeys follows semantic versioning. Deck files carry their own `schemaVersion
 
 ## 0.7.0 (unreleased)
 
+### Play the keys picture with the mouse
+
+- **Clicking the keys picture does what the real controller does.** In the editor and the presenter view, a click on a key, pad, knob, wheel or the pedal sends the same MIDI the MPK mini would, so mappings fire (C4 mapped to Next slide moves on), animations react and the piano plays. Hold for as long as the note should sound, slide across keys for a glissando, press lower on a key to play harder, drag knobs up and down, and the pitch wheel springs back.
+- **A backup on stage.** In the presenter view the clicks go to the show, so a dead cable no longer stops the talk.
+- On by default; **Click it to play, like the real keys** under Controls › Keyboard setup turns it off. Keys go out on channel 1 and pads on the pad channel.
+
 ### The studio layout
 
 A second way to lay the editor out, and now the default. The classic layout is one click away (the layout button beside ?, or View › Switch Editor Layout) and is unchanged. Both edit the same deck in the same way. See `docs/decisions/0010-studio-layout.md`.

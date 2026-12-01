@@ -3,11 +3,27 @@ import { ActionSchema } from '../actions';
 
 /** Messages between the control window (presenter view) and the stage window. Relayed by main. */
 
-export const ControlMessageSchema = z.object({
-  t: z.literal('action'),
-  action: ActionSchema,
-  source: z.enum(['keyboard', 'ui']),
-});
+/**
+ * MIDI from the keys picture in the presenter view, played on the stage as if
+ * the controller sent it. Channel messages only (note off/on, CC, pitch bend):
+ * nothing that could reconfigure a device.
+ */
+const PictureMidiSchema = z
+  .array(z.number().int().min(0).max(255))
+  .length(3)
+  .refine((b) => {
+    const status = (b[0] ?? 0) & 0xf0;
+    return status === 0x80 || status === 0x90 || status === 0xb0 || status === 0xe0;
+  });
+
+export const ControlMessageSchema = z.discriminatedUnion('t', [
+  z.object({
+    t: z.literal('action'),
+    action: ActionSchema,
+    source: z.enum(['keyboard', 'ui']),
+  }),
+  z.object({ t: z.literal('midi'), bytes: PictureMidiSchema }),
+]);
 export type ControlMessage = z.infer<typeof ControlMessageSchema>;
 
 const MonitorLineSchema = z.object({

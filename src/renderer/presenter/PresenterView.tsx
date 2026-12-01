@@ -7,7 +7,7 @@ import { useSlideImage } from '../render';
 import { useSettings } from '../shared/settings';
 import { formatDuration } from '../shared/util';
 import { cheatSheet } from './cheatSheet';
-import { presenterInput, sendToStage, usePresenterStore } from './control';
+import { presenterInput, sendMidiToStage, sendToStage, usePresenterStore } from './control';
 import { talkClock } from './preflight';
 
 const NO_SOUND: MeterLevels = { active: false, level: 0, bass: 0, mid: 0, treble: 0, beat: 0 };
@@ -184,7 +184,7 @@ export function PresenterView() {
           {keysHere && (
             <>
               <div className="label">Playing</div>
-              <KeysOverlayView input={presenterInput} width={292} />
+              <KeysOverlayView input={presenterInput} width={292} onPlay={sendMidiToStage} />
             </>
           )}
           {soundIn && (

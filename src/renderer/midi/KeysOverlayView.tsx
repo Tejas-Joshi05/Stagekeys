@@ -3,6 +3,7 @@ import type { ControllerProfile } from '../../ipc/settings';
 import { useSettings } from '../shared/settings';
 import type { MidiInputState } from './inputState';
 import { KeysOverlay } from './keysOverlay';
+import { OverlayPlayer, type MidiSend } from './overlayPlayer';
 
 interface Props {
   input: MidiInputState;
@@ -10,16 +11,27 @@ interface Props {
   /** Profile to draw with; defaults to the one in settings. */
   profile?: ControllerProfile;
   className?: string;
+  /**
+   * Makes the picture playable: clicks become MIDI sent here, exactly as the
+   * real controller would send it. Off when the "click to play" setting is off.
+   */
+  onPlay?: MidiSend;
 }
 
 /** The little MPK mini IV picture. Redraws itself from MIDI state; React renders it once. */
-export function KeysOverlayView({ input, width = 260, profile, className }: Props) {
+export function KeysOverlayView({ input, width = 260, profile, className, onPlay }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<KeysOverlay | null>(null);
   const fixed = useRef(profile);
+  const send = useRef(onPlay);
+  const playableSetting = useSettings((s) => s.keysOverlay.playable);
+  const playable = !!onPlay && playableSetting;
   useEffect(() => {
     fixed.current = profile;
   }, [profile]);
+  useEffect(() => {
+    send.current = onPlay;
+  }, [onPlay]);
 
   useEffect(() => {
     const el = canvas.current;
@@ -37,12 +49,32 @@ export function KeysOverlayView({ input, width = 260, profile, className }: Prop
     overlay.current?.setWidth(width);
   }, [width, input]);
 
+  // Mouse play: listeners on the canvas, released (with every held note) when turned off.
+  useEffect(() => {
+    const el = canvas.current;
+    const o = overlay.current;
+    if (!playable || !el || !o) return;
+    const player = new OverlayPlayer(
+      el,
+      o,
+      input,
+      () => fixed.current ?? useSettings.getState().controller,
+      () => send.current ?? (() => undefined),
+    );
+    player.attach();
+    return () => player.detach();
+  }, [playable, input]);
+
+  const classes = ['keys-overlay', className, playable ? 'playable' : ''].filter(Boolean).join(' ');
   return (
     <canvas
       ref={canvas}
-      className={className ? `keys-overlay ${className}` : 'keys-overlay'}
+      className={classes}
       data-testid="keys-overlay"
-      aria-label="Keys being played"
+      aria-label={
+        playable ? 'Keys picture: click to play it like the real keys' : 'Keys being played'
+      }
+      title={playable ? 'Click to play, like the real keys. Lower on a key is harder.' : undefined}
     />
   );
 }

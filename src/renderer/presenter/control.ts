@@ -151,6 +151,12 @@ export async function startShow(rehearsal: boolean): Promise<void> {
   for (const warning of warnings) notify('warn', warning);
 }
 
+/** Sends MIDI from the presenter view's keys picture to the stage, which owns MIDI during a show. */
+export function sendMidiToStage(bytes: number[]): void {
+  const message: ControlMessage = { t: 'midi', bytes };
+  api().sendShowMessage(message);
+}
+
 /** Sends an action to the stage window, where the show actually runs. */
 export function sendToStage(action: Action, source: 'keyboard' | 'ui'): void {
   const message: ControlMessage = { t: 'action', action, source };

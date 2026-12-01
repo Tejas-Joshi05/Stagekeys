@@ -68,6 +68,9 @@ function measuredTextHeight(el: TextElement, text: string): number {
 }
 
 /** The slide canvas: live Pixi rendering underneath, selection and handles drawn on top. */
+/** Clicks on the keys picture play into this window's MIDI, exactly like the real controller. */
+const playIntoEditor = (bytes: number[]): void => midi.inject(bytes);
+
 export function CanvasEditor() {
   const deck = useDeckStore((s) => s.deck);
   const path = useDeckStore((s) => s.path);
@@ -497,6 +500,7 @@ export function CanvasEditor() {
           input={midi.input}
           width={232}
           className={`corner ${keysOverlay.corner}`}
+          onPlay={playIntoEditor}
         />
       )}
     </div>

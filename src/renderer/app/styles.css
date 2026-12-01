@@ -641,6 +641,12 @@ button.tool.add-animation {
   display: block;
   pointer-events: none;
 }
+/* Playable: it takes the pointer, and a drag on it never scrolls or selects. */
+.keys-overlay.playable {
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: none;
+}
 .keys-overlay.corner {
   position: absolute;
   margin: 14px;

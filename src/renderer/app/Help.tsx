@@ -13,7 +13,7 @@ const STEPS: readonly { title: string; text: string }[] = [
   },
   {
     title: '3. Plug in the keyboard',
-    text: 'Animations react to any key straight away. Press Test in an animation’s settings, or just play, to see it in the editor.',
+    text: 'Animations react to any key straight away. Press Test in an animation’s settings, or just play, to see it in the editor. No keyboard to hand? Click the keys picture: it plays exactly like the real keys, here and in the presenter view.',
   },
   {
     title: '4. Decide what the controls do',

@@ -336,7 +336,10 @@ export async function runStage(root: HTMLElement): Promise<void> {
   });
   api().onShowMessage((raw) => {
     const message = ControlMessageSchema.safeParse(raw);
-    if (message.success) dispatch(message.data.action, message.data.source);
+    if (!message.success) return;
+    // The keys picture in the presenter view plays here, the same as the controller.
+    if (message.data.t === 'midi') midi.inject(message.data.bytes);
+    else dispatch(message.data.action, message.data.source);
   });
 
   // ── MIDI ──────────────────────────────────────────────────────────────────
